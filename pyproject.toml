@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "attribute-based-watermarking"
+version = "0.1.0"
+description = "Composable attribute-based text watermarking research implementations"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+models = [
+    "torch>=2.4",
+    "transformers>=4.46",
+]
+prc = [
+    "prc_native",
+]
+full = [
+    "torch>=2.4",
+    "transformers>=4.46",
+    "prc_native",
+]
+
+[tool.uv.sources]
+prc_native = { path = "native/prc", editable = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/attribute_based_watermarking"]
+
