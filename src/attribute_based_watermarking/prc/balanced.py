@@ -11,6 +11,11 @@ from typing import Any
 from attribute_based_watermarking.api import GenerationOptions
 from attribute_based_watermarking.models.base import LanguageModel
 from attribute_based_watermarking.prc.base import BitChannel
+from attribute_based_watermarking.prc.retokenization import (
+    ExactPrefixRetokenizationDefense,
+    NoStablePayloadTokenError,
+    RetokenizationDefense,
+)
 
 
 def _orientation_flip(step: int) -> bool:
@@ -49,6 +54,7 @@ class BalancedPartitionChannel(BitChannel):
         language_model: LanguageModel,
         *,
         partition_options: GenerationOptions = GenerationOptions(max_new_tokens=1),
+        retokenization: RetokenizationDefense | None = None,
     ) -> None:
         self.language_model = language_model
         # Recovery does not receive generation-time sampling options through the
@@ -56,6 +62,11 @@ class BalancedPartitionChannel(BitChannel):
         # scheme parameter while allowing the prompt-conditioned sampler to use
         # each request's options.
         self.partition_options = partition_options
+        self.retokenization = (
+            ExactPrefixRetokenizationDefense()
+            if retokenization is None
+            else retokenization
+        )
         self._rng = random.SystemRandom()
 
     def generate_baseline(
@@ -74,19 +85,43 @@ class BalancedPartitionChannel(BitChannel):
         if burn_in_tokens < 0:
             raise ValueError("burn_in_tokens must be non-negative")
         prompt_ids = self.language_model.encode(prompt, add_special_tokens=True)
-        generated: list[int] = []
+        sampling_ids: list[int] = []
 
-        for _ in range(burn_in_tokens):
-            probs = self.language_model.next_token_probabilities(
-                prompt_ids + generated, options
+        # Generate free tokens until their published text contains enough
+        # retokenized tokens to build an exact recovery prefix. Tokenizers can
+        # contract decoded token sequences, so a fixed raw-token count is not
+        # sufficient here.
+        max_raw_burn_in = max(burn_in_tokens * 4, burn_in_tokens + 64)
+        while True:
+            raw_text = self.language_model.decode(sampling_ids)
+            retokenized = self.language_model.encode(
+                raw_text, add_special_tokens=False
             )
-            generated.append(self.language_model.sample_token(probs))
+            if len(retokenized) >= burn_in_tokens:
+                break
+            if len(sampling_ids) >= max_raw_burn_in:
+                raise RuntimeError(
+                    "burn-in retokenization stayed at "
+                    f"{len(retokenized)} tokens after {len(sampling_ids)} raw "
+                    f"tokens; need {burn_in_tokens}"
+                )
+            probs = self.language_model.next_token_probabilities(
+                prompt_ids + sampling_ids, options
+            )
+            sampling_ids.append(self.language_model.sample_token(probs))
+
+        stabilized = self.retokenization.stabilize_prefix(
+            self.language_model, sampling_ids, burn_in_tokens
+        )
+        partition_ids = list(stabilized.token_ids)
+        published_ids = list(stabilized.token_ids)
+        published_text = stabilized.text
 
         for step, bit in enumerate(bits):
             sample_probs = self.language_model.next_token_probabilities(
-                prompt_ids + generated, options
+                prompt_ids + sampling_ids, options
             )
-            partition_context = [self.language_model.bos_token_id] + generated
+            partition_context = [self.language_model.bos_token_id] + partition_ids
             partition_probs = self.language_model.next_token_probabilities(
                 partition_context, self.partition_options
             )
@@ -99,16 +134,35 @@ class BalancedPartitionChannel(BitChannel):
             else:
                 choose_a = mass_a > 0.5
             allowed = mask_a if choose_a else ~mask_a
-            generated.append(self.language_model.sample_token(sample_probs, allowed))
+            try:
+                token_id, token_text = self.retokenization.select_payload_token(
+                    self.language_model,
+                    sample_probs,
+                    allowed,
+                    published_text,
+                    published_ids,
+                )
+            except NoStablePayloadTokenError:
+                # A narrow top-k/top-p support can leave the chosen partition
+                # with only unstable tokenizer pieces. Preserve the watermark
+                # partition, but broaden LM support for this token only.
+                fallback_options = replace(options, top_k=0, top_p=1.0)
+                fallback_probs = self.language_model.next_token_probabilities(
+                    prompt_ids + sampling_ids, fallback_options
+                )
+                token_id, token_text = self.retokenization.select_payload_token(
+                    self.language_model,
+                    fallback_probs,
+                    allowed,
+                    published_text,
+                    published_ids,
+                )
+            sampling_ids.append(token_id)
+            partition_ids.append(token_id)
+            published_ids.append(token_id)
+            published_text += token_text
 
-        text = self.language_model.decode(generated)
-        roundtrip = self.language_model.encode(text, add_special_tokens=False)
-        if roundtrip != generated:
-            raise RuntimeError(
-                "tokenizer decode/encode changed generated token ids; use a tokenizer "
-                "with stable round-tripping or add a retokenization adapter"
-            )
-        return text
+        return published_text
 
     def recover(
         self,

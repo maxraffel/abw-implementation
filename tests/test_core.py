@@ -15,6 +15,9 @@ from attribute_based_watermarking.prc.scheme import (
     ComposedPRCWatermarkScheme,
     PRCWatermarkConfig,
 )
+from attribute_based_watermarking.prc.retokenization import (
+    ExactPrefixRetokenizationDefense,
+)
 from attribute_based_watermarking.synthid.base import SynthIDBackend
 from attribute_based_watermarking.synthid.scheme import (
     SynthIDAttributeWatermarkScheme,
@@ -83,6 +86,33 @@ class FakeSynthIDBackend(SynthIDBackend):
         return 0.9 if text.endswith(f"|synthid={keys[0]}") else 0.5
 
 
+class DriftingCodec:
+    """Greedy codec where decoding [1, 2] retokenizes as the single id 3."""
+
+    _pieces = {1: "a", 2: "b", 3: "ab"}
+
+    def encode(self, text: str, *, add_special_tokens: bool) -> list[int]:
+        del add_special_tokens
+        output = []
+        position = 0
+        while position < len(text):
+            if text.startswith("ab", position):
+                output.append(3)
+                position += 2
+            elif text[position] == "a":
+                output.append(1)
+                position += 1
+            elif text[position] == "b":
+                output.append(2)
+                position += 1
+            else:
+                raise ValueError(f"unexpected character: {text[position]!r}")
+        return output
+
+    def decode(self, token_ids: Sequence[int]) -> str:
+        return "".join(self._pieces[int(token_id)] for token_id in token_ids)
+
+
 class SchemeContractTests(unittest.TestCase):
     def setUp(self) -> None:
         self.attributes = ClosedVocabularyAttributes(
@@ -144,6 +174,23 @@ class SchemeContractTests(unittest.TestCase):
         self.assertNotEqual(
             self.cprf.evaluate(master, unauthorized),
             self.cprf.constrained_evaluate(constrained, unauthorized),
+        )
+
+    def test_retokenization_defense_stabilizes_prefix_and_isolates_payload(self) -> None:
+        codec = DriftingCodec()
+        defense = ExactPrefixRetokenizationDefense()
+        stabilized = defense.stabilize_prefix(codec, [1, 2] * 5, 3)
+        self.assertEqual(len(stabilized.token_ids), 3)
+        self.assertEqual(
+            codec.encode(stabilized.text, add_special_tokens=False),
+            list(stabilized.token_ids),
+        )
+
+        payload = "".join(codec.decode([token_id]) for token_id in [1, 2])
+        self.assertEqual(payload, "ab")
+        self.assertNotEqual(
+            codec.encode(payload, add_special_tokens=False),
+            [1, 2],
         )
 
 

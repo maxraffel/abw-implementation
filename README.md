@@ -26,6 +26,7 @@ but exposes each constituent primitive independently:
 - `ConstrainedPRF`: master/constrained key derivation.
 - `PseudorandomCode`: randomized codeword creation and detection.
 - `BitChannel`: embedding and recovery of noisy bits through an LM.
+- `RetokenizationDefense`: stabilization of the published token channel.
 
 `ComposedPRCWatermarkScheme` is the concrete composition. The included
 implementations are:
@@ -36,7 +37,9 @@ implementations are:
   in Python with fixed-width hashing, a large prime field, and nonzero delta;
 - the original native Christ-Gunn LDPC PRC backend;
 - a compact balanced-partition LM bit channel following the original channel's
-  prompt-free recovery design.
+  prompt-free recovery design;
+- exact-length burn-in stabilization plus payload-token rejection sampling that
+  preserves the detector's token stream despite tokenizer decode/encode drift.
 
 ### CPRF-keyed SynthID
 
@@ -92,9 +95,13 @@ watermark parameters.
   which is not a cryptographic PRF.
 - The native LDPC PRC and shortened experimental code lengths are research
   implementations, not production security parameters.
-- The compact balanced channel prioritizes clarity over throughput and verifies
-  exact tokenizer decode/encode round-tripping instead of carrying the original
-  project's extensive retokenization repair machinery. Its prompt-free
-  partition sampling parameters are fixed when the channel is constructed so
-  the detector can reproduce them without generation metadata.
+- The compact balanced channel prioritizes clarity over throughput. Its default
+  retokenization defense stabilizes the burn-in to an exact token count and
+  accepts only payload tokens that preserve exact decode/encode alignment.
+  This adds rejection-sampling cost. If a requested top-k/top-p support has no
+  stable token in the selected watermark partition, that token is sampled from
+  the untruncated temperature-scaled distribution while staying in the same
+  partition. Prompt-free partition sampling parameters are fixed when the
+  channel is constructed so the detector can reproduce them without generation
+  metadata.
 
