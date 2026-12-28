@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Sequence
 from typing import Any
 
-from attribute_based_watermarking.api import GenerationOptions
+from attribute_based_watermarking.types import GenerationOptions
+from attribute_based_watermarking.configuration import Configurable
 
 
-class PseudorandomCode(ABC):
+class PseudorandomCode(Configurable):
     @property
     @abstractmethod
     def code_length(self) -> int:
@@ -28,11 +29,11 @@ class PseudorandomCode(ABC):
         pass
 
 
-class BitChannel(ABC):
+class BitChannel(Configurable):
     """Embed and recover an ordered noisy bit stream in generated text."""
 
     @abstractmethod
-    def generate_baseline(
+    def generate_reference(
         self, prompt: str, options: GenerationOptions
     ) -> str:
         pass

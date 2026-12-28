@@ -11,7 +11,6 @@
 pub(crate) mod matrix;
 
 use std::io::{Cursor, Read};
-use std::sync::RwLock;
 
 use crate::matrix::{Matrix, Row};
 
@@ -20,72 +19,85 @@ use aes::Aes128;
 use pyo3::prelude::*;
 use rand::{distributions::Bernoulli, prelude::*, seq::SliceRandom};
 
-// Python bindings, built with `maturin develop --release`.
 mod py {
     use super::*;
-    use lazy_static::lazy_static;
     use pyo3::exceptions::PyValueError;
 
-    lazy_static! {
-        /// Code to use for the Python API. Wrapped in an RwLock so it can be reconfigured at runtime.
-        static ref CODE: RwLock<LdpcCode> = RwLock::new(LdpcCode::new(16_384, 1, 0.05, 0.75));
+    /// Experimental LDPC code with parameters owned by this instance.
+    #[pyclass(name = "LdpcCode")]
+    struct PyLdpcCode {
+        code: LdpcCode,
     }
 
-    #[pyfunction]
-    fn key_gen() -> LdpcKey {
-        CODE.read().unwrap().key_gen()
+    #[pymethods]
+    impl PyLdpcCode {
+        #[new]
+        #[pyo3(signature = (n, t=1, eta=0.05, epsilon=0.75))]
+        fn new(n: usize, t: usize, eta: f64, epsilon: f64) -> PyResult<Self> {
+            if n < 2 || t == 0 || t > n || !eta.is_finite()
+                || !(0.0..0.5).contains(&eta) || !epsilon.is_finite()
+                || epsilon <= 0.0 || epsilon >= 1.0
+            {
+                return Err(PyValueError::new_err("invalid LDPC code parameters"));
+            }
+            Ok(Self { code: LdpcCode::new(n, t, eta, epsilon) })
+        }
+
+        #[getter]
+        fn code_length(&self) -> usize {
+            self.code.n
+        }
+
+        fn key_gen(&self) -> LdpcKey {
+            self.code.key_gen()
+        }
+
+        fn key_to_pem(&self, key: &LdpcKey) -> PyResult<String> {
+            self.check_key(key)?;
+            Ok(self.code.key_to_pem(key))
+        }
+
+        /// Import with the original code settings. The PEM format omits them.
+        fn key_from_pem(&self, pem: &str) -> PyResult<LdpcKey> {
+            self.code.pem_to_key(pem).map_err(PyValueError::new_err)
+        }
+
+        fn key_gen_from_seed(&self, seed: &[u8]) -> PyResult<LdpcKey> {
+            use rand::rngs::StdRng;
+            use rand::SeedableRng;
+            let seed_array = <[u8; 32]>::try_from(seed)
+                .map_err(|_| PyValueError::new_err("seed must be exactly 32 bytes"))?;
+            let mut rng = StdRng::from_seed(seed_array);
+            Ok(self.code.key_gen_with_rng(&mut rng))
+        }
+
+        fn encode(&self, key: &LdpcKey) -> PyResult<Vec<bool>> {
+            self.check_key(key)?;
+            Ok(self.code.encode(key))
+        }
+
+        fn detect(&self, key: &LdpcKey, word: Vec<bool>) -> PyResult<bool> {
+            self.check_key(key)?;
+            if word.len() != self.code.n {
+                return Err(PyValueError::new_err("word length does not match this code"));
+            }
+            Ok(self.code.detect(key, &word))
+        }
     }
 
-    #[pyfunction]
-    fn key_gen_from_seed(seed: &[u8]) -> PyResult<LdpcKey> {
-        use rand::rngs::StdRng;
-        use rand::SeedableRng;
-        
-        let seed_array = <[u8; 32]>::try_from(seed).map_err(|_| {
-            pyo3::exceptions::PyValueError::new_err("seed must be exactly 32 bytes")
-        })?;
-
-        let mut rng = StdRng::from_seed(seed_array);
-        Ok(CODE.read().unwrap().key_gen_with_rng(&mut rng))
-    }
-
-    #[pyfunction]
-    pub fn encode(key: &LdpcKey) -> Vec<bool> {
-        CODE.read().unwrap().encode(key)
-    }
-
-    #[pyfunction]
-    pub fn detect(key: &LdpcKey, word: Vec<bool>) -> bool {
-        CODE.read().unwrap().detect(key, &word)
-    }
-
-    #[pyfunction]
-    pub fn key_from_pem(pem: &str) -> PyResult<LdpcKey> {
-        CODE.read().unwrap().pem_to_key(pem).map_err(PyValueError::new_err)
-    }
-
-    #[pyfunction]
-    pub fn key_to_pem(key: &LdpcKey) -> String {
-        CODE.read().unwrap().key_to_pem(key)
-    }
-
-    #[pyfunction]
-    /// Replace the global code instance with a new `LdpcCode` that has the given codeword length `n`.
-    /// Other parameters use the same defaults as the original binding.
-    pub fn set_code_length(n: usize) {
-        let mut guard = CODE.write().unwrap();
-        *guard = LdpcCode::new(n, 1, 0.05, 0.75);
+    impl PyLdpcCode {
+        fn check_key(&self, key: &LdpcKey) -> PyResult<()> {
+            if key.parameters != self.code.parameters() {
+                return Err(PyValueError::new_err("key parameters do not match this code"));
+            }
+            Ok(())
+        }
     }
 
     #[pymodule]
     fn prc_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
-        m.add_function(wrap_pyfunction!(key_gen, m)?)?;
-        m.add_function(wrap_pyfunction!(encode, m)?)?;
-        m.add_function(wrap_pyfunction!(detect, m)?)?;
-        m.add_function(wrap_pyfunction!(key_from_pem, m)?)?;
-        m.add_function(wrap_pyfunction!(key_to_pem, m)?)?;
-        m.add_function(wrap_pyfunction!(key_gen_from_seed, m)?)?;
-        m.add_function(wrap_pyfunction!(set_code_length, m)?)?;
+        m.add_class::<PyLdpcCode>()?;
+        m.add_class::<LdpcKey>()?;
         Ok(())
     }
 
@@ -94,11 +106,22 @@ mod py {
         use super::*;
 
         #[test]
-        fn large_key() {
-            // Generated with `python key_gen.py`.
-            let pem_str = include_str!("../../test_key.pem");
-            let key = py::CODE.read().unwrap().pem_to_key(pem_str).unwrap();
-            assert_eq!(py::CODE.read().unwrap().key_to_pem(&key), pem_str);
+        fn instances_do_not_share_configuration() {
+            let small = PyLdpcCode::new(32, 1, 0.05, 0.75).unwrap();
+            let large = PyLdpcCode::new(64, 1, 0.05, 0.75).unwrap();
+            let key = small.key_gen_from_seed(&[7; 32]).unwrap();
+            let large_key = large.key_gen_from_seed(&[7; 32]).unwrap();
+            assert_eq!(small.encode(&key).unwrap().len(), 32);
+            assert_eq!(large.encode(&large_key).unwrap().len(), 64);
+            assert_eq!(small.encode(&key).unwrap().len(), 32);
+            assert!(large.check_key(&key).is_err());
+        }
+
+        #[test]
+        fn seed_reconstruction_is_deterministic() {
+            let code = PyLdpcCode::new(32, 1, 0.05, 0.75).unwrap();
+            assert_eq!(code.key_gen_from_seed(&[7; 32]).unwrap(),
+                       code.key_gen_from_seed(&[7; 32]).unwrap());
         }
     }
 }
@@ -112,7 +135,6 @@ pub trait ZeroBitCode {
 }
 
 /// The LDPC ("Low-Density Parity-Check") code from Christ and Gunn (ia.cr/2024/235).
-#[pyclass]
 #[derive(Debug)]
 pub struct LdpcCode {
     // See ia.cr/2024/235, Construction 2 for an explanation.
@@ -128,14 +150,13 @@ pub struct LdpcCode {
 #[derive(Debug, PartialEq)]
 #[pyclass]
 pub struct LdpcKey {
+    parameters: (usize, usize, usize, usize, u64, u64),
     generator: Matrix,
     parity_check: Matrix,
     otp: Vec<bool>,
 }
 
-#[pymethods]
 impl LdpcCode {
-    #[new]
     /// Create an `n`-bit code.
     ///
     /// Note that the smaller the `t`, the higher the robustness, but the weaker the
@@ -158,6 +179,10 @@ impl LdpcCode {
 }
 
 impl LdpcCode {
+    fn parameters(&self) -> (usize, usize, usize, usize, u64, u64) {
+        (self.n, self.t, self.g, self.r, self.eta.to_bits(), self.zeta.to_bits())
+    }
+
     const PEM_TAG_KEY: &'static str = "LDPC KEY";
 
     /// Encode a key as a PEM block.
@@ -193,6 +218,7 @@ impl LdpcCode {
         let otp = rand_bit_vec(rng, self.n);
 
         LdpcKey {
+            parameters: self.parameters(),
             generator,
             parity_check,
             otp,
@@ -214,7 +240,6 @@ impl LdpcCode {
         let parity_check = Matrix::decode_sparse(&mut bytes, self.r, self.n)
             .map_err(|e| format!("parity_check: {e}"))?;
 
-        // Parse the one-time pad.
         let mut otp = Vec::with_capacity(self.n);
         let mut otp_bytes = vec![0; (self.n + 7) / 8];
         bytes
@@ -231,6 +256,7 @@ impl LdpcCode {
         }
 
         Ok(LdpcKey {
+            parameters: self.parameters(),
             generator,
             parity_check,
             otp,
@@ -252,6 +278,7 @@ impl ZeroBitCode for LdpcCode {
             generator,
             parity_check: _,
             otp,
+            ..
         } = key;
 
         let mut u = vec![false; self.g];
@@ -274,9 +301,9 @@ impl ZeroBitCode for LdpcCode {
             parity_check,
             generator: _,
             otp,
+            ..
         } = key;
 
-        // Count the number of successful parity checks.
         let count = parity_check
             .mul_by_vec(x)
             .into_iter()

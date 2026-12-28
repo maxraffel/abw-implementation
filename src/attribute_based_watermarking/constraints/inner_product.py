@@ -9,9 +9,8 @@ from dataclasses import dataclass
 
 from attribute_based_watermarking.constraints.base import ConstrainedPRF
 
-
 DEFAULT_FIELD_MODULUS = (1 << 127) - 1
-_HASH_DOMAIN = b"attribute-based-watermarking/ip-cprf/v1\x00"
+_HASH_DOMAIN = b"attribute-based-watermarking/ip-cprf\x00"
 
 
 @dataclass(frozen=True)
@@ -34,6 +33,10 @@ class InnerProductCPRF(
     The construction is intended for research and inherits the source
     construction's single-constrained-key security model.
     """
+
+    @property
+    def configuration(self) -> dict[str, object]:
+        return {"modulus": self.modulus}
 
     def __init__(self, modulus: int = DEFAULT_FIELD_MODULUS) -> None:
         if modulus <= 2 or modulus % 2 == 0:

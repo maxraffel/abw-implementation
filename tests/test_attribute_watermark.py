@@ -1,89 +1,28 @@
 from __future__ import annotations
 
-import hashlib
+from attribute_based_watermarking.attribute_watermark import AttributeBasedWatermark
 import unittest
 from collections.abc import Sequence
+from unittest.mock import Mock
 
-from attribute_based_watermarking import AttributePolicy, GenerationOptions
+from attribute_based_watermarking import AttributePolicy, MetadataRecorder
 from attribute_based_watermarking.attributes import (
-    ClosedVocabularyAttributes,
+    AttributeExtractor,
     KeywordClassifier,
 )
 from attribute_based_watermarking.constraints import InnerProductCPRF
-from attribute_based_watermarking.prc.base import BitChannel, PseudorandomCode
-from attribute_based_watermarking.prc.scheme import (
-    ComposedPRCWatermarkScheme,
-    PRCWatermarkConfig,
-)
 from attribute_based_watermarking.prc.retokenization import (
     ExactPrefixRetokenizationDefense,
 )
-from attribute_based_watermarking.synthid.base import SynthIDBackend
-from attribute_based_watermarking.synthid.scheme import (
-    SynthIDAttributeWatermarkScheme,
+from attribute_based_watermarking.prc.watermark import (
+    PRCWatermark,
+    PRCWatermarkConfig,
+)
+from attribute_based_watermarking.synthid.watermark import (
+    SynthIDWatermark,
     SynthIDWatermarkConfig,
 )
-
-
-class FakePRC(PseudorandomCode):
-    @property
-    def code_length(self) -> int:
-        return 32
-
-    def keygen(self, seed: bytes) -> bytes:
-        return seed
-
-    def encode(self, key: bytes) -> tuple[int, ...]:
-        digest = hashlib.sha256(key).digest()
-        return tuple((digest[index // 8] >> (index % 8)) & 1 for index in range(32))
-
-    def detect(self, key: bytes, word: Sequence[int]) -> bool:
-        return tuple(word) == self.encode(key)
-
-
-class FakeChannel(BitChannel):
-    def generate_baseline(self, prompt: str, options: GenerationOptions) -> str:
-        del options
-        return prompt
-
-    def embed(
-        self,
-        prompt: str,
-        bits: Sequence[int],
-        *,
-        burn_in_tokens: int,
-        options: GenerationOptions,
-    ) -> str:
-        del burn_in_tokens, options
-        return f"{prompt}|bits={''.join(str(int(bit)) for bit in bits)}"
-
-    def recover(
-        self,
-        text: str,
-        *,
-        burn_in_tokens: int,
-        bit_count: int,
-        options: GenerationOptions,
-    ) -> tuple[int, ...]:
-        del burn_in_tokens, options
-        payload = text.rsplit("|bits=", 1)[1]
-        return tuple(int(bit) for bit in payload[:bit_count])
-
-
-class FakeSynthIDBackend(SynthIDBackend):
-    def generate(
-        self,
-        prompt: str,
-        keys: Sequence[int] | None,
-        options: GenerationOptions,
-    ) -> str:
-        del options
-        if keys is None:
-            return prompt
-        return f"{prompt}|synthid={keys[0]}"
-
-    def score(self, text: str, keys: Sequence[int]) -> float:
-        return 0.9 if text.endswith(f"|synthid={keys[0]}") else 0.5
+from helpers import FakeChannel, FakePRC, FakeSynthIDBackend
 
 
 class DriftingCodec:
@@ -113,27 +52,29 @@ class DriftingCodec:
         return "".join(self._pieces[int(token_id)] for token_id in token_ids)
 
 
-class SchemeContractTests(unittest.TestCase):
+class AttributeWatermarkTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.attributes = ClosedVocabularyAttributes(
-            KeywordClassifier(("medicine", "sports")), cutoff=0.5, tail_size=4
-        )
         self.cprf = InnerProductCPRF()
+        self.attributes = AttributeExtractor(
+            ("medicine", "sports"), KeywordClassifier(), self.cprf, cutoff=0.5, tail_size=4
+        )
         self.prompt = "A short explanation of medicine"
 
     def schemes(self):
-        yield ComposedPRCWatermarkScheme(
+        yield AttributeBasedWatermark(
             attributes=self.attributes,
-            constrained_prf=self.cprf,
-            code=FakePRC(),
-            channel=FakeChannel(),
-            config=PRCWatermarkConfig(burn_in_tokens=0, redundancy=1),
+            watermark=PRCWatermark(
+                code=FakePRC(),
+                channel=FakeChannel(),
+                config=PRCWatermarkConfig(burn_in_tokens=0, redundancy=1),
+            ),
         )
-        yield SynthIDAttributeWatermarkScheme(
+        yield AttributeBasedWatermark(
             attributes=self.attributes,
-            constrained_prf=self.cprf,
-            backend=FakeSynthIDBackend(),
-            config=SynthIDWatermarkConfig(depth=4, detection_threshold=0.7),
+            watermark=SynthIDWatermark(
+                backend=FakeSynthIDBackend(),
+                config=SynthIDWatermarkConfig(depth=4, detection_threshold=0.7),
+            ),
         )
 
     def test_shared_contract_authorizes_matching_attribute(self) -> None:
@@ -146,6 +87,30 @@ class SchemeContractTests(unittest.TestCase):
                 generated = scheme.generate(master, self.prompt)
                 result = scheme.detect(detection_key, generated.text)
                 self.assertTrue(result.detected)
+
+    def test_prc_detection_majority_votes_repeated_bits(self) -> None:
+        code = FakePRC()
+        scheme = AttributeBasedWatermark(
+            attributes=self.attributes,
+            watermark=PRCWatermark(
+                code=code,
+                channel=FakeChannel(),
+                config=PRCWatermarkConfig(burn_in_tokens=0, redundancy=3),
+            ),
+        )
+        master = scheme.keygen()
+        key = scheme.issue(master, AttributePolicy.require("medicine"))
+        text = scheme.generate(master, self.prompt).text
+        prefix, payload = text.rsplit("|bits=", 1)
+        word = payload[:code.code_length]
+        flipped = "".join(str(1 - int(bit)) for bit in word)
+        for first, detected in ((word, True), (flipped, False)):
+            with self.subTest(detected=detected):
+                with MetadataRecorder().capture() as events:
+                    result = scheme.detect(key, f"{prefix}|bits={first}{flipped}{word}")
+                self.assertEqual(result.detected, detected)
+                recovery = next(event["payload"] for event in events if event.get("name") == "recovery_summary")
+                self.assertEqual(recovery["received_bits"], [int(bit) for bit in first])
 
     def test_shared_contract_rejects_wrong_attribute_policy(self) -> None:
         for scheme in self.schemes():
@@ -176,7 +141,9 @@ class SchemeContractTests(unittest.TestCase):
             self.cprf.constrained_evaluate(constrained, unauthorized),
         )
 
-    def test_retokenization_defense_stabilizes_prefix_and_isolates_payload(self) -> None:
+    def test_retokenization_defense_stabilizes_prefix_and_isolates_payload(
+        self,
+    ) -> None:
         codec = DriftingCodec()
         defense = ExactPrefixRetokenizationDefense()
         stabilized = defense.stabilize_prefix(codec, [1, 2] * 5, 3)
@@ -193,7 +160,14 @@ class SchemeContractTests(unittest.TestCase):
             [1, 2],
         )
 
+    def test_retokenization_rejects_a_round_trip_that_changes_length(self):
+        codec = Mock()
+        codec.decode.side_effect = ["ab", "b"]
+        codec.encode.side_effect = lambda text, **_: {"a": [1], "ab": [1, 2], "b": [2]}[text]
+        defense = ExactPrefixRetokenizationDefense()
+        with self.assertRaisesRegex(ValueError, "round trip changed"):
+            defense.stabilize_prefix(codec, [4, 5], 2)
+
 
 if __name__ == "__main__":
     unittest.main()
-

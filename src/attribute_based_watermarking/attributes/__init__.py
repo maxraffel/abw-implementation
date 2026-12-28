@@ -1,17 +1,21 @@
-"""Attribute classification and vector encoding."""
+"""Vocabulary-driven attribute classification and CPRF evaluation."""
 
-from attribute_based_watermarking.attributes.base import AttributeExtractor, Classifier
-from attribute_based_watermarking.attributes.closed_vocabulary import (
+from attribute_based_watermarking.attributes.base import (
+    Classifier,
+)
+from attribute_based_watermarking.attributes.classifiers import (
     BGERerankerClassifier,
-    ClosedVocabularyAttributes,
     KeywordClassifier,
+)
+from attribute_based_watermarking.attributes.extractor import (
+    DEFAULT_VOCABULARY,
+    AttributeExtractor,
 )
 
 __all__ = [
     "AttributeExtractor",
     "Classifier",
     "BGERerankerClassifier",
-    "ClosedVocabularyAttributes",
     "KeywordClassifier",
+    "DEFAULT_VOCABULARY",
 ]
-

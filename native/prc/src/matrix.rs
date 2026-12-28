@@ -10,7 +10,6 @@ use std::{
 const INIT_ROW_CAPACITY: usize = 100;
 const INIT_COL_CAPACITY: usize = 100;
 
-/// An entry of a sparse matrix.
 #[derive(Copy, Clone)]
 struct Entry {
     i: usize,
@@ -20,11 +19,9 @@ struct Entry {
     row: usize,
     col: usize,
 
-    // The value of the entry.
     val: bool,
 }
 
-/// A row of a matrix.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Row {
     pub(crate) i: usize,
@@ -39,14 +36,11 @@ impl Row {
         }
     }
 
-    /// The order of the row, defined to be the distance of the leading coefficient from the start
-    /// of the row. If the row is empty, then its order is `usize::MAX`. This is used for
-    /// converting a matrix to row echelon form.
+    /// Order rows by their first nonzero column, with empty rows last.
     fn ord(&self) -> usize {
         self.js.first().cloned().unwrap_or(usize::MAX)
     }
 
-    /// Find the sparse entry corresponding to row `j`.
     pub(crate) fn col_entry(&self, j: usize) -> usize {
         binsearch(&self.js, j, |col| *col)
     }
@@ -67,7 +61,7 @@ pub struct Matrix {
 type N = u32;
 
 impl Matrix {
-    /// Construct a matrix `M` with the give dimensions. All entries are initialized to `false`.
+    /// Create an all-zero matrix of the given dimensions.
     pub fn new(num_rows: usize, num_cols: usize) -> Self {
         Self {
             num_rows,
@@ -76,21 +70,18 @@ impl Matrix {
         }
     }
 
+    /// Encode the stored row count followed by row indices and fixed-width bitmaps.
     pub(crate) fn encode_dense(&self) -> Vec<u8> {
         let mut bytes = Vec::new();
 
-        // Encode the number of rows.
         let rows_len_bytes = u32::try_from(self.rows.len()).unwrap().to_be_bytes();
         bytes.extend_from_slice(&rows_len_bytes);
 
-        // Encode each row.
         let mut js_bytes = vec![0; (self.num_cols + 7) / 8];
         for Row { i, js } in self.rows.iter() {
-            // Encode `i`.
             let i_bytes = N::try_from(*i).unwrap().to_be_bytes();
             bytes.extend_from_slice(&i_bytes);
 
-            // Encode `js`.
             for j in js.iter() {
                 let byte_index = j / 8;
                 let bit_index = j % 8;
@@ -98,7 +89,6 @@ impl Matrix {
             }
             bytes.extend_from_slice(&js_bytes);
 
-            // Clear the buffer.
             for byte in js_bytes.iter_mut() {
                 *byte = 0;
             }
@@ -113,24 +103,20 @@ impl Matrix {
     ) -> Result<Self, String> {
         let mut m = Self::new(num_rows, num_cols);
 
-        // Decode the number of rows.
         let mut rows_len_bytes = [0; { size_of::<N>() }];
         bytes
             .read_exact(&mut rows_len_bytes)
             .map_err(|e| format!("num rows: {e}"))?;
         let rows_len = usize::try_from(N::from_be_bytes(rows_len_bytes)).unwrap();
 
-        // Decode the rows.
         let mut i_bytes = [0; { size_of::<N>() }];
         let mut js_bytes = vec![0; (m.num_cols + 7) / 8];
         for row_entry in 0..rows_len {
-            // Decode `i`.
             bytes
                 .read_exact(&mut i_bytes)
                 .map_err(|e| format!("row {row_entry}: i: {e}"))?;
             let i = usize::try_from(N::from_be_bytes(i_bytes)).unwrap();
 
-            // Decode `js`.
             bytes
                 .read_exact(&mut js_bytes)
                 .map_err(|e| format!("row {row_entry}: js: {e}"))?;
@@ -148,20 +134,17 @@ impl Matrix {
         Ok(m)
     }
 
+    /// Encode the stored row count followed by row indices and length-prefixed column lists.
     pub(crate) fn encode_sparse(&self) -> Vec<u8> {
         let mut bytes = Vec::new();
 
-        // Encode the number of rows.
         let rows_len_bytes = u32::try_from(self.rows.len()).unwrap().to_be_bytes();
         bytes.extend_from_slice(&rows_len_bytes);
 
-        // Encode the rows.
         for Row { i, js } in self.rows.iter() {
-            // Encode `i`.
             let i_bytes = N::try_from(*i).unwrap().to_be_bytes();
             bytes.extend_from_slice(&i_bytes);
 
-            // Encode `js.len()`.
             let js_len_bytes = N::try_from(js.len()).unwrap().to_be_bytes();
             bytes.extend_from_slice(&js_len_bytes);
 
@@ -181,31 +164,26 @@ impl Matrix {
     ) -> Result<Self, String> {
         let mut m = Matrix::new(num_rows, num_cols);
 
-        // Decode the number of rows.
         let mut rows_len_bytes = [0; { size_of::<N>() }];
         bytes
             .read_exact(&mut rows_len_bytes)
             .map_err(|e| format!("num rows: {e}"))?;
         let rows_len = usize::try_from(N::from_be_bytes(rows_len_bytes)).unwrap();
 
-        // Decode the rows.
         let mut i_bytes = [0; { size_of::<N>() }];
         let mut j_bytes = [0; { size_of::<N>() }];
         let mut js_len_bytes = [0; { size_of::<N>() }];
         for row_entry in 0..rows_len {
-            // Decode `i`.
             bytes
                 .read_exact(&mut i_bytes)
                 .map_err(|e| format!("parity check {row_entry}: i: {e}"))?;
             let i = usize::try_from(N::from_be_bytes(i_bytes)).unwrap();
 
-            // Decode `js.len()`.
             bytes
                 .read_exact(&mut js_len_bytes)
                 .map_err(|e| format!("parity check {row_entry}: js.len(): {e}"))?;
             let js_len = usize::try_from(N::from_be_bytes(js_len_bytes)).unwrap();
 
-            // Decode `js`.
             let mut row = Row::new(i);
             for col_entry in 0..js_len {
                 bytes
@@ -220,7 +198,7 @@ impl Matrix {
         Ok(m)
     }
 
-    /// Get the value of `M[i, ]`.
+    /// Get the value of `M[i, j]`.
     pub fn get(&self, i: usize, j: usize) -> bool {
         self.entry(i, j).val
     }
@@ -232,7 +210,6 @@ impl Matrix {
 
     /// Convert `M` to row-echelon form.
     pub fn row_echelon(mut self) -> Self {
-        // Convert non-empty rows.
         for q in 0..self.rows.len() {
             let p = self.next_pivot(q);
             self.swap_rows(p, q);
@@ -243,14 +220,12 @@ impl Matrix {
             }
         }
 
-        // Delete empty rows.
         for q in (0..self.rows.len()).rev() {
             if self.rows[q].is_empty() {
                 self.rows.remove(q);
             }
         }
 
-        // Shift empty rows to the end of the matrix.
         for q in 0..self.rows.len() {
             self.rows[q].i = q;
         }
@@ -336,7 +311,7 @@ impl Matrix {
     fn entry(&self, i: usize, j: usize) -> Entry {
         let row = self.row_entry(i);
 
-        let Some(r) = self.rows.get(row) else {
+        let Some(r) = self.rows.get(row).filter(|r| r.i == i) else {
             return Entry {
                 i,
                 j,
@@ -347,7 +322,7 @@ impl Matrix {
         };
 
         let col = r.col_entry(j);
-        let val = r.js.get(col).cloned().unwrap_or(0) == j;
+        let val = r.js.get(col) == Some(&j);
         Entry {
             i,
             j,
@@ -470,6 +445,10 @@ mod tests {
     #[test]
     fn basic_operations() {
         let mut m = Matrix::new(16, 10);
+
+        m.set(1, 0, true);
+        assert!(!m.get(0, 0));
+        m.set(1, 0, false);
 
         m.set(0, 7, true);
         assert!(m.get(0, 7));

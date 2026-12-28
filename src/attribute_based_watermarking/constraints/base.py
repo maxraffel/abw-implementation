@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 from collections.abc import Sequence
 from typing import Generic, TypeVar
 
+from attribute_based_watermarking.configuration import Configurable
 
 MasterKeyT = TypeVar("MasterKeyT")
 ConstrainedKeyT = TypeVar("ConstrainedKeyT")
 
 
-class ConstrainedPRF(ABC, Generic[MasterKeyT, ConstrainedKeyT]):
+class ConstrainedPRF(Configurable, Generic[MasterKeyT, ConstrainedKeyT]):
     @property
     @abstractmethod
     def modulus(self) -> int:
@@ -36,4 +37,3 @@ class ConstrainedPRF(ABC, Generic[MasterKeyT, ConstrainedKeyT]):
         self, constrained_key: ConstrainedKeyT, attributes: Sequence[int]
     ) -> bytes:
         pass
-

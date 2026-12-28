@@ -2,46 +2,25 @@
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+import hashlib
+from abc import abstractmethod
 from collections.abc import Mapping, Sequence
 
-from attribute_based_watermarking.api import AttributePolicy
+from attribute_based_watermarking.configuration import Configurable
+from attribute_based_watermarking.metadata import get_metadata
 
 
-class Classifier(ABC):
-    """Score text against an ordered closed vocabulary."""
-
-    @property
-    @abstractmethod
-    def vocabulary(self) -> Sequence[str]:
-        pass
+class Classifier(Configurable):
+    """Score text against the vocabulary supplied by an attribute extractor."""
 
     @abstractmethod
-    def score(self, text: str) -> Mapping[str, float]:
+    def score(self, text: str, vocabulary: Sequence[str]) -> Mapping[str, float]:
         pass
 
-
-class AttributeExtractor(ABC):
-    """Encode text and policies in a CPRF input space."""
-
-    @property
-    @abstractmethod
-    def dimension(self) -> int:
-        pass
-
-    @abstractmethod
-    def extract(self, text: str, modulus: int) -> tuple[int, ...]:
-        pass
-
-    @abstractmethod
-    def constraint(
-        self, policy: AttributePolicy, modulus: int
-    ) -> tuple[int, ...]:
-        pass
-
-    @abstractmethod
-    def active_labels(
-        self, attributes: Sequence[int], modulus: int
-    ) -> tuple[str, ...]:
-        pass
-
+    def _record_scores(self, text, vocabulary, scores, *, reused=False):
+        get_metadata().emit("classifier", "scores", {
+            "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "vocabulary": list(vocabulary),
+            "scores": dict(scores),
+            "reused": reused,
+        })
