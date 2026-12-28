@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "id": "0",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medicine changed city life in the twentieth century. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "1",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional museum devoted to the history of medicine. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "2",
+      "prompt": "Write a varied, engaging essay of about 450 words about how libraries preserve the history of medicine. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "3",
+      "prompt": "Write a varied, engaging essay of about 450 words about how public communication about medicine has evolved. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "4",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economics explains a busy farmers market. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "5",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional island learning about economics through trade. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "6",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economics shapes the growth of a small town. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "7",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economics helps explain local cooperatives. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "8",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art can transform an abandoned train station. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "9",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional artist preparing an unusual art exhibition. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how public art changes the character of a neighborhood. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art residencies connect artists and local communities. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams turn a rough idea into a useful application. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "13",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional software team building a tool for a community garden. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how open source software communities share knowledge. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software maintenance changes a product over time. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sports clubs build friendships across generations. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "17",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional town organizing its first sports festival. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how local sports traditions change over time. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how volunteers make local sports more accessible. Use several detailed paragraphs and concrete examples.",
+      "targets": []
+    }
+  ]
+}

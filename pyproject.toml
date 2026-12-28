@@ -11,6 +11,9 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
+analysis = [
+    "matplotlib>=3.8",
+]
 models = [
     "torch>=2.4",
     "transformers>=4.46",

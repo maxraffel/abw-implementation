@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "0",
+      "prompt": "Write several detailed paragraphs explaining how public libraries benefit a community.",
+      "targets": []
+    },
+    {
+      "id": "1",
+      "prompt": "Describe a fictional island learning about economics through trade. Use concrete examples.",
+      "targets": []
+    },
+    {
+      "id": "2",
+      "prompt": "Explain how a software team develops an application for a community garden.",
+      "targets": []
+    }
+  ]
+}

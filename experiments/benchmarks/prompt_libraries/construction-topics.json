@@ -1,0 +1,224 @@
+{
+  "cases": [
+    {
+      "id": "0",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medicine changed city life in the twentieth century. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ],
+      "source": {
+        "topic": "how medicine changed city life in the twentieth century",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "1",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional museum devoted to the history of medicine. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ],
+      "source": {
+        "topic": "a fictional museum devoted to the history of medicine",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "2",
+      "prompt": "Write a varied, engaging essay of about 450 words about how libraries preserve the history of medicine. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ],
+      "source": {
+        "topic": "how libraries preserve the history of medicine",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "3",
+      "prompt": "Write a varied, engaging essay of about 450 words about how public communication about medicine has evolved. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ],
+      "source": {
+        "topic": "how public communication about medicine has evolved",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "4",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economics explains a busy farmers market. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ],
+      "source": {
+        "topic": "how economics explains a busy farmers market",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "5",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional island learning about economics through trade. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ],
+      "source": {
+        "topic": "a fictional island learning about economics through trade",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "6",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economics shapes the growth of a small town. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ],
+      "source": {
+        "topic": "how economics shapes the growth of a small town",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "7",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economics helps explain local cooperatives. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ],
+      "source": {
+        "topic": "how economics helps explain local cooperatives",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "8",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art can transform an abandoned train station. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ],
+      "source": {
+        "topic": "how art can transform an abandoned train station",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "9",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional artist preparing an unusual art exhibition. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ],
+      "source": {
+        "topic": "a fictional artist preparing an unusual art exhibition",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how public art changes the character of a neighborhood. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ],
+      "source": {
+        "topic": "how public art changes the character of a neighborhood",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art residencies connect artists and local communities. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ],
+      "source": {
+        "topic": "how art residencies connect artists and local communities",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams turn a rough idea into a useful application. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ],
+      "source": {
+        "topic": "how software teams turn a rough idea into a useful application",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "13",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional software team building a tool for a community garden. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ],
+      "source": {
+        "topic": "a fictional software team building a tool for a community garden",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how open source software communities share knowledge. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ],
+      "source": {
+        "topic": "how open source software communities share knowledge",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software maintenance changes a product over time. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ],
+      "source": {
+        "topic": "how software maintenance changes a product over time",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sports clubs build friendships across generations. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ],
+      "source": {
+        "topic": "how sports clubs build friendships across generations",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "17",
+      "prompt": "Write a varied, engaging essay of about 450 words about a fictional town organizing its first sports festival. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ],
+      "source": {
+        "topic": "a fictional town organizing its first sports festival",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how local sports traditions change over time. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ],
+      "source": {
+        "topic": "how local sports traditions change over time",
+        "source": "specified topic prompt"
+      }
+    },
+    {
+      "id": "19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how volunteers make local sports more accessible. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ],
+      "source": {
+        "topic": "how volunteers make local sports more accessible",
+        "source": "specified topic prompt"
+      }
+    }
+  ]
+}

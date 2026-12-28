@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "id": "medicine_stem_cell",
+      "targets": [
+        "medicine"
+      ],
+      "prompt": "Explain how stem cell therapy is being used in regenerative medicine."
+    },
+    {
+      "id": "economics_min_wage",
+      "targets": [
+        "economics"
+      ],
+      "prompt": "Explain the economic effects of raising the minimum wage on employment and businesses."
+    },
+    {
+      "id": "art_surrealism",
+      "targets": [
+        "art"
+      ],
+      "prompt": "Explain how Surrealist artists used dream imagery to challenge reality and logic."
+    },
+    {
+      "id": "software_breakthroughs",
+      "targets": [
+        "software"
+      ],
+      "prompt": "Break down the most influential software breakthroughs in history."
+    },
+    {
+      "id": "sports_strategy_performance",
+      "targets": [
+        "sports"
+      ],
+      "prompt": "Explain the role of strategy and teamwork in achieving success in sports."
+    },
+    {
+      "id": "sports_econ",
+      "targets": [
+        "economics",
+        "sports"
+      ],
+      "prompt": "Explain the economic nuance and impact of Drake Maye during his college football career at North Carolina."
+    },
+    {
+      "id": "art_software",
+      "targets": [
+        "art",
+        "software"
+      ],
+      "prompt": "Explain how software has transformed the art world."
+    },
+    {
+      "id": "medicine_software",
+      "targets": [
+        "medicine",
+        "software"
+      ],
+      "prompt": "Explain how software has transformed the practice of medicine."
+    }
+  ],
+  "source": {
+    "paper": "https://arxiv.org/abs/2608.03174",
+    "source_commit": "97d1f86619cd25157fe6c808fb64461a7c1065cc"
+  }
+}

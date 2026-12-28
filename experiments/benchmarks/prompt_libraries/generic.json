@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "id": "0",
+      "prompt": "Explain how software is changing modern medicine.",
+      "targets": []
+    },
+    {
+      "id": "1",
+      "prompt": "Explain how sports affect the economy.",
+      "targets": []
+    }
+  ]
+}

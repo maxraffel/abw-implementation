@@ -1,0 +1,7 @@
+{
+  "generator": "vocabulary-essays",
+  "source": {
+    "description": "One essay per vocabulary attribute, in vocabulary order, sized for each benchmark condition.",
+    "words_per_token": 0.75
+  }
+}

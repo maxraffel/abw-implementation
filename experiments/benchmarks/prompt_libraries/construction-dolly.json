@@ -1,0 +1,1445 @@
+{
+  "cases": [
+    {
+      "id": "0",
+      "prompt": "Give me a bulleted list of tech billionaires.",
+      "source": {
+        "source_index": 2998,
+        "prompt_tokens": 39,
+        "original_record": {
+          "instruction": "Give me a bulleted list of tech billionaires.",
+          "context": "",
+          "response": "Here is a bulleted list of tech billionaires:\n- Elon Musk\n- Bill Gates\n- Jeff Bezos\n- Larry Ellison\n- Steve Ballmer\n- Larry Page\n- Zhang Yiming\n- Michael Dell\n- Mark Zuckerberg",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "1",
+      "prompt": "When was the Bitcoin whitepaper published?",
+      "source": {
+        "source_index": 874,
+        "prompt_tokens": 37,
+        "original_record": {
+          "instruction": "When was the Bitcoin whitepaper published?",
+          "context": "",
+          "response": "The Bitcoin whitepaper was published on October 31, 2008.",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "2",
+      "prompt": "What is Cuneiform?",
+      "source": {
+        "source_index": 4532,
+        "prompt_tokens": 35,
+        "original_record": {
+          "instruction": "What is Cuneiform?",
+          "context": "",
+          "response": "Cuneiform is a logo-syllabic script that was used to write several languages of the Ancient Middle East. The script was in active use from the early Bronze Age until the beginning of the Common Era. It is named for the characteristic wedge-shaped impressions (Latin: cuneus) which form its signs. Cuneiform was originally developed to write the Sumerian language of southern Mesopotamia (modern Iraq). Cuneiform is the earliest known writing system.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "3",
+      "prompt": "Which is a species of fish? Pintano or Pint",
+      "source": {
+        "source_index": 14582,
+        "prompt_tokens": 42,
+        "original_record": {
+          "instruction": "Which is a species of fish? Pintano or Pint",
+          "context": "",
+          "response": "Pintano",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "4",
+      "prompt": "What are the four ingredients for beer?",
+      "source": {
+        "source_index": 6844,
+        "prompt_tokens": 37,
+        "original_record": {
+          "instruction": "What are the four ingredients for beer?",
+          "context": "",
+          "response": "Water, Barley, Yeast and Hops",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "5",
+      "prompt": "Where is Peloton Interactive based?\n\nContext:\nPeloton Interactive, Inc. is an American exercise equipment and media company based in New York City. The company's products are stationary bicycles, treadmills, and indoor rowers equipped with Internet-connected touch screens that stream live and on-demand fitness classes through a subscription service. The equipment includes built-in sensors that track metrics such as power output, providing users with real-time feedback on their performance and leaderboard rankings to compete with other users.",
+      "source": {
+        "source_index": 9329,
+        "prompt_tokens": 125,
+        "original_record": {
+          "instruction": "Where is Peloton Interactive based?",
+          "context": "Peloton Interactive, Inc. is an American exercise equipment and media company based in New York City. The company's products are stationary bicycles, treadmills, and indoor rowers equipped with Internet-connected touch screens that stream live and on-demand fitness classes through a subscription service. The equipment includes built-in sensors that track metrics such as power output, providing users with real-time feedback on their performance and leaderboard rankings to compete with other users.",
+          "response": "Peloton Interactive is based in New York City, NY, US.  They are an American exercise and media company.  Their products include stationary spin bicycles, treadmills, and rowers.  Their products feature internet-connected touch screens to stream live and on-demand fitness classes.  Sensors in the equipment track metrics such as power, cadence, and resistance to provide real-time feedback to the user.  Users must subscribe to Peloton Interactive services to use classes on the equipment.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "6",
+      "prompt": "What is the Krusty Krab?\n\nContext:\nThe Krusty Krab is a fictional fast food restaurant in the American animated television series SpongeBob SquarePants. It is famous for its signature burger, the Krabby Patty, the formula to which is a closely guarded trade secret.",
+      "source": {
+        "source_index": 3593,
+        "prompt_tokens": 86,
+        "original_record": {
+          "instruction": "What is the Krusty Krab?",
+          "context": "The Krusty Krab is a fictional fast food restaurant in the American animated television series SpongeBob SquarePants. It is famous for its signature burger, the Krabby Patty, the formula to which is a closely guarded trade secret.",
+          "response": "The restaurant was founded by Eugene H. Krabs (often referred to as Mr. Krabs), who is also the owner and manager. SpongeBob SquarePants (who works as the fry cook) and Squidward Tentacles (the cashier) are the only full-time employees. The primary competitor to the Krusty Krab is the Chum Bucket across the street, which is operated by Plankton, a plankton and Karen, a waterproof supercomputer and Plankton's wife.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "7",
+      "prompt": "Change this sentence to paste tense\n\nContext:\nElstow is a special service area within the Rural Municipality of Blucher No. 343 in Saskatchewan, Canada.",
+      "source": {
+        "source_index": 12326,
+        "prompt_tokens": 65,
+        "original_record": {
+          "instruction": "Change this sentence to paste tense",
+          "context": "Elstow is a special service area within the Rural Municipality of Blucher No. 343 in Saskatchewan, Canada.",
+          "response": "Elstow was a special service area within the Rural Municipality of Blucher No. 343 in Saskatchewan, Canada.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "8",
+      "prompt": "In what month did Jens Stub die?\n\nContext:\nJens Stub (3 March 1764 – 24 October 1819) was a Norwegian priest and politician. He was vicar on the island of Veøya and served as a representative at the Norwegian Constitutional Assembly at Eidsvoll in 1814.",
+      "source": {
+        "source_index": 4699,
+        "prompt_tokens": 101,
+        "original_record": {
+          "instruction": "In what month did Jens Stub die?",
+          "context": "Jens Stub (3 March 1764 – 24 October 1819) was a Norwegian priest and politician. He was vicar on the island of Veøya and served as a representative at the Norwegian Constitutional Assembly at Eidsvoll in 1814.",
+          "response": "Jens Stub died in October.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "9",
+      "prompt": "What are steps to become a US citizen?",
+      "source": {
+        "source_index": 3650,
+        "prompt_tokens": 38,
+        "original_record": {
+          "instruction": "What are steps to become a US citizen?",
+          "context": "",
+          "response": "Step 1. Determine if you are already a U.S. citizen\nStep 2. Determine if you are eligible to become a U.S. citizen\nStep 3. Prepare your Form N-400, Application for Naturalization\nStep 4. Submit your Form N-400 and pay your fees\nStep 5. Go to your biometrics appointment, if applicable\nStep 6. Complete the interview\nStep 7. Receive a decision from USCIS on your Form N-400\nStep 8. Receive a notice to take the Oath of Allegiance\nStep 9. Take the Oath of Allegiance to the United States\nStep 10. Understanding U.S. citizenship",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "10",
+      "prompt": "Who services the Saint-Germain-les-Belles station?\n\nContext:\nSaint-Germain-les-Belles is a railway station in Saint-Germain-les-Belles, Nouvelle-Aquitaine, France. The station is located on the Orléans–Montauban railway line. The station is served by TER (local) services operated by SNCF.",
+      "source": {
+        "source_index": 14891,
+        "prompt_tokens": 106,
+        "original_record": {
+          "instruction": "Who services the Saint-Germain-les-Belles station?",
+          "context": "Saint-Germain-les-Belles is a railway station in Saint-Germain-les-Belles, Nouvelle-Aquitaine, France. The station is located on the Orléans–Montauban railway line. The station is served by TER (local) services operated by SNCF.",
+          "response": "Saint-Germain-les-Belles station is serviced by the TER services operated by SNCF.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "11",
+      "prompt": "Extract the islands that are part of the Madeira and Savage Islands archipelagos in Portugal. Separate them with a comma.\n\nContext:\nThe archipelago includes the islands of Madeira, Porto Santo, and the Desertas, administered together with the separate archipelago of the Savage Islands.",
+      "source": {
+        "source_index": 1825,
+        "prompt_tokens": 88,
+        "original_record": {
+          "instruction": "Extract the islands that are part of the Madeira and Savage Islands archipelagos in Portugal. Separate them with a comma.",
+          "context": "The archipelago includes the islands of Madeira, Porto Santo, and the Desertas, administered together with the separate archipelago of the Savage Islands.",
+          "response": "Madeira, Porto Santo, Desertas, Savage Islands",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "12",
+      "prompt": "What are some reasons you might be late to a party?",
+      "source": {
+        "source_index": 2442,
+        "prompt_tokens": 41,
+        "original_record": {
+          "instruction": "What are some reasons you might be late to a party?",
+          "context": "",
+          "response": "Traffic, leaving work late, having to stop for gas",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "13",
+      "prompt": "Which one of these is a music band, and which one is a Football team : Manchester United, Linkin Park ?",
+      "source": {
+        "source_index": 14744,
+        "prompt_tokens": 53,
+        "original_record": {
+          "instruction": "Which one of these is a music band, and which one is a Football team : Manchester United, Linkin Park ?",
+          "context": "",
+          "response": "Linkin Park is a music band. Manchester United is a Football team.",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "14",
+      "prompt": "How to avoid world war?",
+      "source": {
+        "source_index": 10956,
+        "prompt_tokens": 35,
+        "original_record": {
+          "instruction": "How to avoid world war?",
+          "context": "",
+          "response": "The conflicts between nations are often due to global tensions surrounding an arms race, territorial disputes, and technological advancements. To resolve this, creating a global administration or central government for the planet and assigning AI as the administering authority, while open sourcing all technology, could be a viable solution. By using robots to conduct surveillance for humans, political escalations could be eliminated, and all species on Earth could receive a fair share of resources. This approach could lead to greater peace and stability on a global level.",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "15",
+      "prompt": "If the year is 2013, is the Samsung E1200 being produced?\n\nContext:\nThe Samsung E1200 (also known as Samsung Pusha and Samsung Keystone 2) is a mobile phone made by Samsung. This phone was released in 2012 through Tesco in the UK. It was discontinued in 2015 when the Samsung Guru FM E1202 was released as its successor.",
+      "source": {
+        "source_index": 1091,
+        "prompt_tokens": 122,
+        "original_record": {
+          "instruction": "If the year is 2013, is the Samsung E1200 being produced?",
+          "context": "The Samsung E1200 (also known as Samsung Pusha and Samsung Keystone 2) is a mobile phone made by Samsung. This phone was released in 2012 through Tesco in the UK. It was discontinued in 2015 when the Samsung Guru FM E1202 was released as its successor.",
+          "response": "Yes, the phone was released in 2012 and was not discontinued until 2015.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "16",
+      "prompt": "When was the \"No, They Can't\" book released?\n\nContext:\nNo, They Can't: Why Government Fails – But Individuals Succeed is a 2012 book by John Stossel, the American consumer reporter, investigative journalist, author and libertarian columnist. It was published on April 10, 2012, and focuses on what Stossel sees as the failures of government intervention.",
+      "source": {
+        "source_index": 14466,
+        "prompt_tokens": 116,
+        "original_record": {
+          "instruction": "When was the \"No, They Can't\" book released?",
+          "context": "No, They Can't: Why Government Fails – But Individuals Succeed is a 2012 book by John Stossel, the American consumer reporter, investigative journalist, author and libertarian columnist. It was published on April 10, 2012, and focuses on what Stossel sees as the failures of government intervention.",
+          "response": "The book \"No, They Can't\" was published on April 10, 2012.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "17",
+      "prompt": "How do I turn on my Tesla Y?",
+      "source": {
+        "source_index": 12118,
+        "prompt_tokens": 38,
+        "original_record": {
+          "instruction": "How do I turn on my Tesla Y?",
+          "context": "",
+          "response": "When you open a door to enter Model Y, the touchscreen powers on and you can operate all controls. To drive Model Y: Press the brake pedal - Model Y powers on and is ready to drive.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "18",
+      "prompt": "Based on this article, what is a potential weakness of traditional military camouflage?\n\nContext:\nMulti-spectral camouflage is the use of counter-surveillance techniques to conceal objects from detection across several parts of the electromagnetic spectrum at the same time. While traditional military camouflage attempts to hide an object in the visible spectrum, multi-spectral camouflage also tries to simultaneously hide objects from detection methods such as infrared, radar, and millimetre-wave radar imaging.",
+      "source": {
+        "source_index": 5821,
+        "prompt_tokens": 116,
+        "original_record": {
+          "instruction": "Based on this article, what is a potential weakness of traditional military camouflage?",
+          "context": "Multi-spectral camouflage is the use of counter-surveillance techniques to conceal objects from detection across several parts of the electromagnetic spectrum at the same time. While traditional military camouflage attempts to hide an object in the visible spectrum, multi-spectral camouflage also tries to simultaneously hide objects from detection methods such as infrared, radar, and millimetre-wave radar imaging.",
+          "response": "Traditional military camouflage only protects against tools which use the visual spectrum to detect objects, and so if a tool is based on infrared or radar the traditional camouflage doesn't offer any protection.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "19",
+      "prompt": "What is the color of silicon.\n\nContext:\nSilicon is a chemical element with the symbol Si and atomic number 14. It is a hard, brittle crystalline solid with a blue-grey metallic luster, and is a tetravalent metalloid and semiconductor. It is a member of group 14 in the periodic table: carbon is above it; and germanium, tin, lead, and flerovium are below it. It is relatively unreactive.",
+      "source": {
+        "source_index": 2590,
+        "prompt_tokens": 127,
+        "original_record": {
+          "instruction": "What is the color of silicon.",
+          "context": "Silicon is a chemical element with the symbol Si and atomic number 14. It is a hard, brittle crystalline solid with a blue-grey metallic luster, and is a tetravalent metalloid and semiconductor. It is a member of group 14 in the periodic table: carbon is above it; and germanium, tin, lead, and flerovium are below it. It is relatively unreactive.",
+          "response": "blue-grey",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "20",
+      "prompt": "What are some of the most memorable sports moments since the era of live television began?",
+      "source": {
+        "source_index": 9652,
+        "prompt_tokens": 46,
+        "original_record": {
+          "instruction": "What are some of the most memorable sports moments since the era of live television began?",
+          "context": "",
+          "response": "Live television has brought thrilling moments that are remembered by many millions of sports fans. Nearly every major sport has seen one of the live tv moments. The last pitch of Don Larsen's perfect game in the 1956 World Series was one of the earliest memorable baseball moments on live tv and in pro football \"the catch\" by 49er Dwight Clark in the 1981 NFC championship game was watched by millions. Michael Jordan's game winning shot in game 6 of the 1998 NBA finals and the Jack Nicklaus putt on the 17th hole of the 1986 Masters are also remembered by many basketball and golf fans. One of the most memorable sports moments may be the final seconds of the 1980 US Olympic hockey team's stunning upset of the Soviet Union with the great comment \"Do you believe in miracles?\" from broadcaster Al Michaels.",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "21",
+      "prompt": "Given this reference text about cargo ships, when was the USS West Gate launched?\n\nContext:\nUSS West Gate (ID-3216) was a cargo ship for the United States Navy during World War I. The ship was laid down as SS War Agate, but she was launched in January 1918 as SS West Gate instead.",
+      "source": {
+        "source_index": 4294,
+        "prompt_tokens": 101,
+        "original_record": {
+          "instruction": "Given this reference text about cargo ships, when was the USS West Gate launched?",
+          "context": "USS West Gate (ID-3216) was a cargo ship for the United States Navy during World War I. The ship was laid down as SS War Agate, but she was launched in January 1918 as SS West Gate instead.",
+          "response": "January 1918",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "22",
+      "prompt": "Give me Personal finance advice",
+      "source": {
+        "source_index": 8094,
+        "prompt_tokens": 34,
+        "original_record": {
+          "instruction": "Give me Personal finance advice",
+          "context": "",
+          "response": "Live within your means. \nSave and Invest \nAvoid credit cards\nAvoid any financial product that you don't understand\nDo research before making a large purchase\nRead financial books and blogs to get educated on personal finance\nHome ownership generally is worth more in the long run\nEnsure you have sufficient insurance to cover unexpected major catastrophes",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "23",
+      "prompt": "Classify each of the following as human or animal: lion, monkey, zebra, clint eastwood, cat",
+      "source": {
+        "source_index": 5350,
+        "prompt_tokens": 53,
+        "original_record": {
+          "instruction": "Classify each of the following as human or animal: lion, monkey, zebra, clint eastwood, cat",
+          "context": "",
+          "response": "Lion is an animal. Monkey is an animal. Zebra is an animal. Clint Eastwood is a human. Cat is an animal.",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "24",
+      "prompt": "Give me a list of ways to lose weight",
+      "source": {
+        "source_index": 952,
+        "prompt_tokens": 38,
+        "original_record": {
+          "instruction": "Give me a list of ways to lose weight",
+          "context": "",
+          "response": "* Get more active\n* Drink plenty of water\n* Use a smaller plate\n* Cut down on alcohol",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "25",
+      "prompt": "Write a response to a veteran interested in renting my house",
+      "source": {
+        "source_index": 897,
+        "prompt_tokens": 40,
+        "original_record": {
+          "instruction": "Write a response to a veteran interested in renting my house",
+          "context": "",
+          "response": "Hello,\n\nThank you for your inquiry, it’s so nice to meet you. We’d love to keep our home in the vet community, thank you for your service! When would you prefer to move in?\n\nI’ll send you our rental application for you to complete as a next step.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "26",
+      "prompt": "Give me 5 examples of why using a prime lens is better than a zoom lens for photography ?",
+      "source": {
+        "source_index": 2638,
+        "prompt_tokens": 49,
+        "original_record": {
+          "instruction": "Give me 5 examples of why using a prime lens is better than a zoom lens for photography ?",
+          "context": "",
+          "response": "-Better  low light photography even without a flash\n-Prime lenses have fewer moving parts \n-Better performance \n-Sharper Images \n-High chances of getting  Bokeh",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "27",
+      "prompt": "Classify these movies based on their release year\nKedarnath, Bala, Raazi, Kaashi, Article 15",
+      "source": {
+        "source_index": 13235,
+        "prompt_tokens": 57,
+        "original_record": {
+          "instruction": "Classify these movies based on their release year\nKedarnath, Bala, Raazi, Kaashi, Article 15",
+          "context": "",
+          "response": "2018 - Kedarnath, Raazi, Kaashi\n2019 - Bala, Article 15",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "28",
+      "prompt": "Where was Anne Zohra Berrached born?\n\nContext:\nThe daughter of an Algerian father, Anne Zohra Berrached was born and raised in the GDR. Following specialized secondary school in art, she earned a university degree in social pedagogy. Anne Zohra Berrached worked for two years in London as a drama teacher before spending one year abroad in Cameroon and Spain.",
+      "source": {
+        "source_index": 10148,
+        "prompt_tokens": 111,
+        "original_record": {
+          "instruction": "Where was Anne Zohra Berrached born?",
+          "context": "The daughter of an Algerian father, Anne Zohra Berrached was born and raised in the GDR. Following specialized secondary school in art, she earned a university degree in social pedagogy. Anne Zohra Berrached worked for two years in London as a drama teacher before spending one year abroad in Cameroon and Spain.",
+          "response": "Anne Zohra Berrached was born and raised in GDR (German Democratic Republic)",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "29",
+      "prompt": "What is man's best friend?",
+      "source": {
+        "source_index": 11677,
+        "prompt_tokens": 36,
+        "original_record": {
+          "instruction": "What is man's best friend?",
+          "context": "",
+          "response": "Man's best friends usually refers to a dog or it is a way to refer to a domestic dog.  This phrase refers to many traits that dogs exhibit such as: loyalty, companionship, and friendship.  They never stop loving, and do not have an ability to feel hate or show hate as people interpret it.  Any behavior that looks opposite of \"Man's Best Friend\" could be as a result of neglect or animal abuse.",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "30",
+      "prompt": "What is a Semantic Layer?",
+      "source": {
+        "source_index": 14308,
+        "prompt_tokens": 35,
+        "original_record": {
+          "instruction": "What is a Semantic Layer?",
+          "context": "",
+          "response": "A Semantic Layer provides a friendly abstraction to data such that users can get trustworthy answers from data without an understanding of its technical representation.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "31",
+      "prompt": "Write a summary of the outdoor activities to do in Colorado",
+      "source": {
+        "source_index": 4431,
+        "prompt_tokens": 40,
+        "original_record": {
+          "instruction": "Write a summary of the outdoor activities to do in Colorado",
+          "context": "",
+          "response": "There are many outdoor activities that you can do in Colorado year around. It is best to determine whether you want to participate in those activities during summer or winter. For summer outdoor activities, there are adventurous activities like hiking, mountain biking, whitewater rafting and fly-fishing. There are also many outdoor activities in the winter like downhill skiing, cross-country skiing, snowboarding, snowshoeing and snowmobiling. Regardless of the time of year, there are many outdoor activities that you can do in Colorado.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "32",
+      "prompt": "Which of the following ski resorts are in Colorado and which are in Utah: Alta Ski Area, Brighton Ski Resort, Snowbird, Solitude Mountain Resort, Deer Valley Resort, Park City Mountain,  Woodward Park City, Nordic Valley Resort, Powder Mountain, Snowbasin, Sundance Resort, Beaver Mountain Resort, Cherry Peak Resort, Brian Head Resort, Eagle Point Resort, Keystone, Copper Mountain, Vail Resort, Beaver Creek, Eldora",
+      "source": {
+        "source_index": 9468,
+        "prompt_tokens": 118,
+        "original_record": {
+          "instruction": "Which of the following ski resorts are in Colorado and which are in Utah: Alta Ski Area, Brighton Ski Resort, Snowbird, Solitude Mountain Resort, Deer Valley Resort, Park City Mountain,  Woodward Park City, Nordic Valley Resort, Powder Mountain, Snowbasin, Sundance Resort, Beaver Mountain Resort, Cherry Peak Resort, Brian Head Resort, Eagle Point Resort, Keystone, Copper Mountain, Vail Resort, Beaver Creek, Eldora",
+          "context": "",
+          "response": "The following ski resorts are in Utah: Alta Ski Area, Brighton Ski Resort, Snowbird, Solitude Mountain Resort, Deer Valley Resort, Park City Mountain,  Woodward Park City, Nordic Valley Resort, Powder Mountain, Snowbasin, Sundance Resort, Beaver Mountain Resort, Cherry Peak Resort, Brian Head Resort, Eagle Point Resort. The following ski resorts are in Colorado: Keystone, Copper Mountain, Vail Resort, Beaver Creek, Eldora",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "33",
+      "prompt": "Why does my chicken create so much liquid when cooked in the skillet?",
+      "source": {
+        "source_index": 2534,
+        "prompt_tokens": 43,
+        "original_record": {
+          "instruction": "Why does my chicken create so much liquid when cooked in the skillet?",
+          "context": "",
+          "response": "Once you dice up your chicken and pop it into the skillet, try to leave it undisturbed for 3-4 minutes while it cooks. Once browned on that side, flip it and do not disturb it again until the other side is browned. This will help reduce the amount of liquid created in your skillet. If you do end up with too much liquid, and you want to reduce it due to seasonings and flavor that may be present, you can take the chicken out and put it on a plate. This will allow you not to overcook the chicken but also reduce the liquid left in the skillet and intensify the flavor that is left.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "34",
+      "prompt": "How do I get in shape?",
+      "source": {
+        "source_index": 6267,
+        "prompt_tokens": 36,
+        "original_record": {
+          "instruction": "How do I get in shape?",
+          "context": "",
+          "response": "In order to get in good physical shape, you need to take multiple aspects of physical health into account. Some keys components that influence one's physical health are diet, exercising, and recovery. All of these need to be considered. In order to improve your physical health, you should put your body under a manageable amount of physical stress. For this stress to lead to improved health, you must remember to also recover! Recovery happens through eating high quality foods in the appropriate portions and by getting an adequate amount of sleep. Without also prioritizing these components of recovery, you will not \"build up\" your body, but rather continue to \"break it down\". Remember this saying, \"Stress + Rest = Growth\".",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "35",
+      "prompt": "Where was Atlassian founded?\n\nContext:\nAtlassian Corporation (/ətˈlæsiən/) is an Australian software company that develops products for software developers, project managers and other software development teams. The company is domiciled in Delaware, with global headquarters in Sydney, Australia, and US headquarters in San Francisco.",
+      "source": {
+        "source_index": 1955,
+        "prompt_tokens": 93,
+        "original_record": {
+          "instruction": "Where was Atlassian founded?",
+          "context": "Atlassian Corporation (/ətˈlæsiən/) is an Australian software company that develops products for software developers, project managers and other software development teams. The company is domiciled in Delaware, with global headquarters in Sydney, Australia, and US headquarters in San Francisco.",
+          "response": "Atlassian Corporation was founded in Australia, but is domeciled in Delaware, with global headquarters in Sydney, Australia, and US headquarters in San Francisco.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "36",
+      "prompt": "How many continents are in the world?",
+      "source": {
+        "source_index": 3567,
+        "prompt_tokens": 37,
+        "original_record": {
+          "instruction": "How many continents are in the world?",
+          "context": "",
+          "response": "There are seven continents in the world",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "37",
+      "prompt": "Where is Seinäjoki City Hall?\n\nContext:\nThe Seinäjoki City Hall is the main municipal administrative building in the city of Seinäjoki, Finland. It is notable for having been designed by the renowned Finnish architect Alvar Aalto.",
+      "source": {
+        "source_index": 5530,
+        "prompt_tokens": 84,
+        "original_record": {
+          "instruction": "Where is Seinäjoki City Hall?",
+          "context": "The Seinäjoki City Hall is the main municipal administrative building in the city of Seinäjoki, Finland. It is notable for having been designed by the renowned Finnish architect Alvar Aalto.",
+          "response": "Seinäjoki City Hall, located in Seinäjoki, Finland is the city's main municipal administrative building. The building was designed by the renowned Finnish architect Alvar Aalto.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "38",
+      "prompt": "Where is the \"Prairie Chicken Capital of the World\"?\n\nContext:\nCassoday is a city in Butler County, Kansas, United States. It is known as the \"Prairie Chicken Capital of the World\". As of the 2020 census, the population of the city was 113.",
+      "source": {
+        "source_index": 2500,
+        "prompt_tokens": 95,
+        "original_record": {
+          "instruction": "Where is the \"Prairie Chicken Capital of the World\"?",
+          "context": "Cassoday is a city in Butler County, Kansas, United States. It is known as the \"Prairie Chicken Capital of the World\". As of the 2020 census, the population of the city was 113.",
+          "response": "Cassoday, KS in Butler County, Kansas is known as the \"Prairie Chicken Capital of the World\".  Its population in the 2020 census was 113 people.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "39",
+      "prompt": "I need to improve my sleep.  Give me a list of ideas for doing so.",
+      "source": {
+        "source_index": 9293,
+        "prompt_tokens": 47,
+        "original_record": {
+          "instruction": "I need to improve my sleep.  Give me a list of ideas for doing so.",
+          "context": "",
+          "response": "* Make your bedroom darker, especially if daylight wakes you up in the morning.\n* Make your room quieter, or use a white noise machine, if you are awoken by noises.\n* If you find yourself getting too hot or cold, adjust your pajamas, bedding, or room temperature.\n* Exercise during the day, but not too close to bedtime.\n* Have a regular bedtime, as well as a bedtime routine beforehand.\n* Avoid looking at computer, TV or phone screens for an hour or two before bedtime.\n* Try to lower your stress levels.\n* Give yourself enough time to sleep so that you don't need an alarm to wake up.",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "40",
+      "prompt": "How do you play baseball",
+      "source": {
+        "source_index": 5787,
+        "prompt_tokens": 34,
+        "original_record": {
+          "instruction": "How do you play baseball",
+          "context": "",
+          "response": "Baseball is a game that is played between two teams. The playing field is shaped like a diamond made up by four \"bases\" plus a pitching mound. Each team needs at least 9 players to occupy all field positions. Those positions are Catcher, Pitcher, First base, Second base, short stop, third base, left field, center field, and right field. The point of the game is to score more \"Runs\" than the other team. Each team takes turns trying to hit a ball pitched to them by the opposing teams pitcher. If you hit the ball you run in order from first base to second to third and then home. Once the ball is hit the other team can tag you out with the ball that you hit. Each base is a safe spot to stand so you can stop at any base and let the next person on your team try to hit the ball and advance you to the next base. If you are tagged out then your team has an out. You get three outs in an inning. Once there are three outs you switch from hitting to pitching with the other team. When you are batting you get three strikes and four balls. If the pitcher throws four balls then you can walk to first base. This is called a walk. If you swing and miss the ball, that is called a strike. You can also strike out by not swinging at a pitch that is in an imaginary strike zone. This zone is there to give the pitcher something to aim and the hitter a reasonable area to hit a ball. There are 8 innings in a game. After 8 turns being up to bat the team with more runs wins. The home team always hits last. There are lots of nuanced rules and it is most popular in the country that created it, the United States of America.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "41",
+      "prompt": "Who is Ronald Peter Nash\n\nContext:\nRonald Peter Nash CMG (born 18 September 1946) is a British diplomat who served as Ambassador to Afghanistan from 2002 to 2003. He was appointed Companion of the Order of St Michael and St George (CMG) in the 2004 New Year Honours.",
+      "source": {
+        "source_index": 1801,
+        "prompt_tokens": 107,
+        "original_record": {
+          "instruction": "Who is Ronald Peter Nash",
+          "context": "Ronald Peter Nash CMG (born 18 September 1946) is a British diplomat who served as Ambassador to Afghanistan from 2002 to 2003. He was appointed Companion of the Order of St Michael and St George (CMG) in the 2004 New Year Honours.",
+          "response": "Ronald Peter Nash CMG (born 18 September 1946) is a British diplomat who served as Ambassador to Afghanistan from 2002 to 2003. \n\nHe was appointed Companion of the Order of St Michael and St George (CMG) in the 2004 New Year Honours.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "42",
+      "prompt": "Does Indermaur work as CTO, CEO, or CFO?\n\nContext:\nIndermaur works as a marketing specialist for her husband's technical trading company and is the chief executive officer of Comate, a marketing agency.",
+      "source": {
+        "source_index": 4095,
+        "prompt_tokens": 76,
+        "original_record": {
+          "instruction": "Does Indermaur work as CTO, CEO, or CFO?",
+          "context": "Indermaur works as a marketing specialist for her husband's technical trading company and is the chief executive officer of Comate, a marketing agency.",
+          "response": "CEO",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "43",
+      "prompt": "Given this paragraph, who wrote \"August?\"\n\nContext:\nAugust (2001), is the first novel by author Gerard Woodward. It was shortlisted for Whitbread Book Award (2001).",
+      "source": {
+        "source_index": 2440,
+        "prompt_tokens": 71,
+        "original_record": {
+          "instruction": "Given this paragraph, who wrote \"August?\"",
+          "context": "August (2001), is the first novel by author Gerard Woodward. It was shortlisted for Whitbread Book Award (2001).",
+          "response": "Gerard Woodward",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "44",
+      "prompt": "Give me a list of dog names",
+      "source": {
+        "source_index": 11038,
+        "prompt_tokens": 36,
+        "original_record": {
+          "instruction": "Give me a list of dog names",
+          "context": "",
+          "response": "Sparky, Rusty, Tank, Fred, Coco, Bailey, Pierre, Libby",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "45",
+      "prompt": "Where was Brazilian Jiu-Jitsu founded?",
+      "source": {
+        "source_index": 13997,
+        "prompt_tokens": 38,
+        "original_record": {
+          "instruction": "Where was Brazilian Jiu-Jitsu founded?",
+          "context": "",
+          "response": "Brazilian Jiu-Jitsu originated in Japan and was brought to Brazil by Mitsuo Maeda in 1914. Maeda trained Carlos and Helio Gracie, who tested and refined Jiu-Jitsu to be what it is today. Jiu-Jitsu continued to evolve over the years, eventually incorporating aspects of wrestling and other grappling arts into the curriculum. Rorion Gracie, Helios' son, brought Jiu-Jitsu to the United States in the 1970's.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "46",
+      "prompt": "What's the population of Mattim Birta?\n\nContext:\nMattim Birta is a town and Village Development Committee in Khotang District in the Sagarmatha Zone of eastern Nepal. At the time of the 1991 Nepal census it had a population of 5,021 persons residing in 899 individual households.",
+      "source": {
+        "source_index": 13174,
+        "prompt_tokens": 102,
+        "original_record": {
+          "instruction": "What's the population of Mattim Birta?",
+          "context": "Mattim Birta is a town and Village Development Committee in Khotang District in the Sagarmatha Zone of eastern Nepal. At the time of the 1991 Nepal census it had a population of 5,021 persons residing in 899 individual households.",
+          "response": "The population of Mattim Birta in Nepal is 5,021 people.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "47",
+      "prompt": "name some popular songs from the 1970's",
+      "source": {
+        "source_index": 5674,
+        "prompt_tokens": 41,
+        "original_record": {
+          "instruction": "name some popular songs from the 1970's",
+          "context": "",
+          "response": "Stayin' Alive, Y.M.C.A, Let's Get it On, I'll be there and Let it be",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "48",
+      "prompt": "Give me a list of ways to express your love to someone",
+      "source": {
+        "source_index": 9302,
+        "prompt_tokens": 41,
+        "original_record": {
+          "instruction": "Give me a list of ways to express your love to someone",
+          "context": "",
+          "response": "1. Write them a card\n2. Text them a beautiful message\n3. Send them some flowers\n4. Organise a date out\n5. Take a walk and tell them how you feel\n6. Spend quality time with them",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "49",
+      "prompt": "Is the harmonic distribution a discrete distribution?\n\nContext:\nIn probability theory and statistics, the harmonic distribution is a continuous probability distribution. It was discovered by Étienne Halphen, who had become interested in the statistical modeling of natural events. His practical experience in data analysis motivated him to pioneer a new system of distributions that provided sufficient flexibility to fit a large variety of data sets. Halphen restricted his search to distributions whose parameters could be estimated using simple statistical approaches.",
+      "source": {
+        "source_index": 1968,
+        "prompt_tokens": 121,
+        "original_record": {
+          "instruction": "Is the harmonic distribution a discrete distribution?",
+          "context": "In probability theory and statistics, the harmonic distribution is a continuous probability distribution. It was discovered by Étienne Halphen, who had become interested in the statistical modeling of natural events. His practical experience in data analysis motivated him to pioneer a new system of distributions that provided sufficient flexibility to fit a large variety of data sets. Halphen restricted his search to distributions whose parameters could be estimated using simple statistical approaches.",
+          "response": "No, it is a continuous distribution.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "50",
+      "prompt": "What is a garden center?\n\nContext:\nA garden centre (Commonwealth English spelling; U.S. nursery or garden center) is a retail operation that sells plants and related products for the domestic garden as its primary business.\n\nIt is a development from the concept of the retail plant nursery but with a wider range of outdoor products and on-site facilities. It is now usual for garden centres to obtain their stock from plants which have been propagated elsewhere, such as by specialist nurseries or wholesalers.",
+      "source": {
+        "source_index": 10298,
+        "prompt_tokens": 126,
+        "original_record": {
+          "instruction": "What is a garden center?",
+          "context": "A garden centre (Commonwealth English spelling; U.S. nursery or garden center) is a retail operation that sells plants and related products for the domestic garden as its primary business.\n\nIt is a development from the concept of the retail plant nursery but with a wider range of outdoor products and on-site facilities. It is now usual for garden centres to obtain their stock from plants which have been propagated elsewhere, such as by specialist nurseries or wholesalers.",
+          "response": "A garden center sells plants and products for domestic gardens. Plants are usually obtained from other specialist nurseries or wholesalers. It is the addition of outdoor products that make it different from the plant nurseries of the past.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "51",
+      "prompt": "What is fossil fighter gameplay like?\n\nContext:\nFossil Fighters is a role-playing video game series published by Nintendo for the Nintendo DS and Nintendo 3DS consoles. Its gameplay revolves around digging up and extracting dinosaur fossils, reviving them into supernatural \"vivosaurs\" and engaging in battle.",
+      "source": {
+        "source_index": 11728,
+        "prompt_tokens": 88,
+        "original_record": {
+          "instruction": "What is fossil fighter gameplay like?",
+          "context": "Fossil Fighters is a role-playing video game series published by Nintendo for the Nintendo DS and Nintendo 3DS consoles. Its gameplay revolves around digging up and extracting dinosaur fossils, reviving them into supernatural \"vivosaurs\" and engaging in battle.",
+          "response": "Fossil fighters is a third-person, single-player game on the Nintendo DS focused around finding, cleaning, and reviving dinosaur fossils on Vivosaur Island. Once dinosaurs (called vivosaurs in the game) are revived, they can be used to battle other fossil fighters. The goal of the game is to reach the highest fossil fighter license level, find better and better fossils, defeat the BB Bandits who are determined to cause trouble around the island, and uncover various mysteries surrounding the island.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "52",
+      "prompt": "Correct the typos in this sentence\n\nContext:\nRobert Ralph Furman is brn on August 21, 1915, in Trenton, New Jersey, on of five son of William and Leila Ficht Furman.",
+      "source": {
+        "source_index": 8927,
+        "prompt_tokens": 79,
+        "original_record": {
+          "instruction": "Correct the typos in this sentence",
+          "context": "Robert Ralph Furman is brn on August 21, 1915, in Trenton, New Jersey, on of five son of William and Leila Ficht Furman.",
+          "response": "Robert Ralph Furman was born on August 21, 1915, in Trenton, New Jersey, one of five sons of William and Leila Ficht Furman.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "53",
+      "prompt": "Where is the corporate headquarters of Adobe Systems?\n\nContext:\nThe Adobe World Headquarters is the corporate headquarters of Adobe Systems, located in San Jose, California.\n\nThe buildings are known for their green design. The West Tower is listed as an Energy Star labeled building by the U.S. Environmental Protection Agency. In 2006, all three towers were awarded Leadership in Energy and Environmental Design (LEED) Platinum certification by the United States Green Building Council for environmental sustainability.",
+      "source": {
+        "source_index": 3917,
+        "prompt_tokens": 123,
+        "original_record": {
+          "instruction": "Where is the corporate headquarters of Adobe Systems?",
+          "context": "The Adobe World Headquarters is the corporate headquarters of Adobe Systems, located in San Jose, California.\n\nThe buildings are known for their green design. The West Tower is listed as an Energy Star labeled building by the U.S. Environmental Protection Agency. In 2006, all three towers were awarded Leadership in Energy and Environmental Design (LEED) Platinum certification by the United States Green Building Council for environmental sustainability.",
+          "response": "San Jose, California",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "54",
+      "prompt": "Identify the hemisphere (Western or Eastern) where each of these countries is located: Namibia, United States, Canada, Australia, China, Brazil, Egypt, Mexico, Lebanon",
+      "source": {
+        "source_index": 3480,
+        "prompt_tokens": 65,
+        "original_record": {
+          "instruction": "Identify the hemisphere (Western or Eastern) where each of these countries is located: Namibia, United States, Canada, Australia, China, Brazil, Egypt, Mexico, Lebanon",
+          "context": "",
+          "response": "Namibia - Eastern\nUnited States - Western\nCanada - Western\nAustralia - Eastern\nChina - Eastern\nBrazil - Western\nEgypt - Eastern\nMexico - Western\nLebanon - Eastern",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "55",
+      "prompt": "When did Iranians convert to Islam?\n\nContext:\nThe Islamization of Iran occurred as a result of the Muslim conquest of Persia in 633–654. It was a long process by which Islam, though initially rejected, eventually spread among the population on the Iranian Plateau. Iranian peoples have maintained certain pre-Islamic traditions, including their language and culture, and adapted them with Islamic codes. These two customs and traditions merged as the \"Iranian Islamic\" identity.",
+      "source": {
+        "source_index": 954,
+        "prompt_tokens": 126,
+        "original_record": {
+          "instruction": "When did Iranians convert to Islam?",
+          "context": "The Islamization of Iran occurred as a result of the Muslim conquest of Persia in 633–654. It was a long process by which Islam, though initially rejected, eventually spread among the population on the Iranian Plateau. Iranian peoples have maintained certain pre-Islamic traditions, including their language and culture, and adapted them with Islamic codes. These two customs and traditions merged as the \"Iranian Islamic\" identity.",
+          "response": "Unlike the popular opinion that Arabs converted Iranians to Islam after defeating the Sasanian Empire, Iranians continued to practice their native religions for many centuries. The conversion to Islam was a slow process which was aided by differentiated tax systems for Muslims and non-muslims.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "56",
+      "prompt": "What is dhollywood?\n\nContext:\nGujarati cinema, also known as Dhollywood, is the Gujarati language film industry. It is one of the major regional and vernacular film industries of the cinema of India, having produced more than one thousand films since its inception.",
+      "source": {
+        "source_index": 8392,
+        "prompt_tokens": 89,
+        "original_record": {
+          "instruction": "What is dhollywood?",
+          "context": "Gujarati cinema, also known as Dhollywood, is the Gujarati language film industry. It is one of the major regional and vernacular film industries of the cinema of India, having produced more than one thousand films since its inception.",
+          "response": "Dhollywood is a nickname for movies made by Gujarati cinema in India.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "57",
+      "prompt": "Which president was 1st to win a Nobel prize.",
+      "source": {
+        "source_index": 2985,
+        "prompt_tokens": 41,
+        "original_record": {
+          "instruction": "Which president was 1st to win a Nobel prize.",
+          "context": "",
+          "response": "Theodore Roosevelt was the 1st president to win a Nobel Peace Prize. Roosevelt won the prize for helping negotiate an end to the Russo-Japanese War in 1904-1905.",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "58",
+      "prompt": "Write a polite rejection response to a LinkedIn recruiter",
+      "source": {
+        "source_index": 8987,
+        "prompt_tokens": 38,
+        "original_record": {
+          "instruction": "Write a polite rejection response to a LinkedIn recruiter",
+          "context": "",
+          "response": "Hi there, thank you for your interest. At this time, I am not interested to explore. I will save your name and reconnect when I am open to a new opportunity.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "59",
+      "prompt": "Which of the following are considered functional programming languages and which are not: OCaml, Scala, Python, C, and Java.",
+      "source": {
+        "source_index": 13307,
+        "prompt_tokens": 55,
+        "original_record": {
+          "instruction": "Which of the following are considered functional programming languages and which are not: OCaml, Scala, Python, C, and Java.",
+          "context": "",
+          "response": "OCaml and Scala are considered functional languages, while Python C, and Java are not.",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "60",
+      "prompt": "Write a description of your favorite place to visit in San Francisco and why you like it so much.",
+      "source": {
+        "source_index": 5851,
+        "prompt_tokens": 49,
+        "original_record": {
+          "instruction": "Write a description of your favorite place to visit in San Francisco and why you like it so much.",
+          "context": "",
+          "response": "My favorite place in San Francisco is the JFK promenade in Golden Gate Park, which is a dedicated pedestrian walkway in Golden Gate park. The promenade is decorated with street paintings, art exhibits and public sitting places. It also goes near iconic parts of Golden Gate Park such as the DeYoung Museum and the Academy of Sciences. I love that it is always bustling with people enjoying the natural beauty of the park and getting to experience San Francisco like the locals.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "61",
+      "prompt": "Why Maldives is so famous",
+      "source": {
+        "source_index": 4731,
+        "prompt_tokens": 35,
+        "original_record": {
+          "instruction": "Why Maldives is so famous",
+          "context": "",
+          "response": "Resorts are known for water villas and all inclusive services",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "62",
+      "prompt": "What are the advatages and disadvatages of commuting with bikes comparing to cars?",
+      "source": {
+        "source_index": 1009,
+        "prompt_tokens": 47,
+        "original_record": {
+          "instruction": "What are the advatages and disadvatages of commuting with bikes comparing to cars?",
+          "context": "",
+          "response": "There are several advantages that matter a lot to me personally. Bikes are much cheaper than cars, and don't require subsequent payment for gas and insurance. Finding a parking space and paying for parking can also be a concern for cars. Commuting by bicycle for half an hour to an hour every day can relax my mind. As for the disadvantages, I can bike with caltrain/bart to commute between different cities, but it is inevitably slower than driving. Also, rainy days are very unfriendly to biking, which happens a lot these days.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "63",
+      "prompt": "What should I do if I visit Sweden?",
+      "source": {
+        "source_index": 13532,
+        "prompt_tokens": 38,
+        "original_record": {
+          "instruction": "What should I do if I visit Sweden?",
+          "context": "",
+          "response": "Sweden is a very interesting country to visit and things to do depend on the season. During winter, Sweden offers some of the best skiing in the World. In the North, you shouldn't miss the Ice Hotel in Jukkasjärvi. \nThe spring in Sweden is magical as nature comes back to life. You'll find many locals walking around Kungsträdgården enjoying the cherry blossom on the trees. \nDuring Summer there are many interesting things to do. Go to Dalarna and enjoy a traditional Mid Summer celebration. In the South, Österlen is a great place to visit with incredible sandy beaches. The island of Gotland is frequently visited by Swedes wanting to enjoy some sun. Both Stockholm and Gothenburg have great archipelagos offering endless possibilities to fish and enjoy nature. \nThe fall offers dramatic changes in nature and great scenery. For many Swedes, the fall is hunting season with elk hunt being a popular hobby.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "64",
+      "prompt": "How do compilers use IR?\n\nContext:\nAn intermediate language is the language of an abstract machine designed to aid in the analysis of computer programs. The term comes from their use in compilers, where the source code of a program is translated into a form more suitable for code-improving transformations before being used to generate object or machine code for a target machine.",
+      "source": {
+        "source_index": 9802,
+        "prompt_tokens": 100,
+        "original_record": {
+          "instruction": "How do compilers use IR?",
+          "context": "An intermediate language is the language of an abstract machine designed to aid in the analysis of computer programs. The term comes from their use in compilers, where the source code of a program is translated into a form more suitable for code-improving transformations before being used to generate object or machine code for a target machine.",
+          "response": "Compilers translate the source code of a program to an intermediate representation (IR), which is a form more suitable for performing code transformations before generating object code for the target machine.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "65",
+      "prompt": "Identify which instrument is string or percussion: Mridangam, Gambus",
+      "source": {
+        "source_index": 13265,
+        "prompt_tokens": 45,
+        "original_record": {
+          "instruction": "Identify which instrument is string or percussion: Mridangam, Gambus",
+          "context": "",
+          "response": "Gambus is string, Mridangam is percussion.",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "66",
+      "prompt": "Who is Vincent Paterson?\n\nContext:\nVincent Paterson (born May 4, 1950) is an American director and choreographer who has had an expansive career in many parts of the entertainment industry including film, Broadway, concert tours, opera, music videos, television and commercials. He has achieved success worldwide as a director and choreographer.",
+      "source": {
+        "source_index": 12544,
+        "prompt_tokens": 102,
+        "original_record": {
+          "instruction": "Who is Vincent Paterson?",
+          "context": "Vincent Paterson (born May 4, 1950) is an American director and choreographer who has had an expansive career in many parts of the entertainment industry including film, Broadway, concert tours, opera, music videos, television and commercials. He has achieved success worldwide as a director and choreographer.",
+          "response": "Vincent Paterson (born May 4, 1950) is an American director and choreographer who has had an expansive career in many parts of the entertainment industry including film, Broadway, concert tours, opera, music videos, television and commercials. He has achieved success worldwide as a director and choreographer.\nPaterson collaborated with Michael Jackson, George Harrison and Madonna on various projects, including directing and choreographing Madonna's Blond Ambition Tour, the centerpiece for the documentary Madonna: Truth or Dare (also known as In Bed with Madonna outside of North America). He created Madonna's \"Marie Antoinette/Vogue\" performance for the MTV Awards and her appearance on the Academy Awards. He also choreographed Madonna in the film Evita (1996). For Michael Jackson, he is one of the two fighter dancers in \"Beat It\" videoclip, and was assistant choreographer and a zombie dancer in \"Thriller\". He co-directed and co-choreographed Jackson's Bad tour as well as co-choreographing Jackson music videos \"Smooth Criminal\", \"The Way You Make Me Feel\", \"Dirty Diana\", \"Speed Demon\", \"Black or White\" and live performances for the Super Bowl XXVII Halftime show, the Grammys, and the MTV 10th Anniversary. He also co-directed and co-choreographed the music video for Jackson's hit \"Blood on the Dance Floor\".",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "67",
+      "prompt": "How was the saxophone named?",
+      "source": {
+        "source_index": 14384,
+        "prompt_tokens": 36,
+        "original_record": {
+          "instruction": "How was the saxophone named?",
+          "context": "",
+          "response": "after the inventor, Adolphie Sax",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "68",
+      "prompt": "Identify which animal is domesticated or wild: Society finch, Nutria",
+      "source": {
+        "source_index": 9838,
+        "prompt_tokens": 45,
+        "original_record": {
+          "instruction": "Identify which animal is domesticated or wild: Society finch, Nutria",
+          "context": "",
+          "response": "Nutria is wild, Society finch is domesticated",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "69",
+      "prompt": "What are five totally distinct, creative ways to describe the usefulness of a broken mind.",
+      "source": {
+        "source_index": 3528,
+        "prompt_tokens": 46,
+        "original_record": {
+          "instruction": "What are five totally distinct, creative ways to describe the usefulness of a broken mind.",
+          "context": "",
+          "response": "1. A broken mind is like a rusty hinge, capable of opening up new possibilities.\n2. A broken mind is like a cracked mirror, reflecting a distorted view of reality.\n3. A broken mind is like a sieve, allowing ideas to pass through and filter out the important ones.\n4. A broken mind is like a pebble in a stream, providing a gentle nudge to go in a new direction.\n5. A broken mind is like a silent voice, conveying a message that is not always heard.",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "70",
+      "prompt": "How are cats different than dogs?",
+      "source": {
+        "source_index": 398,
+        "prompt_tokens": 36,
+        "original_record": {
+          "instruction": "How are cats different than dogs?",
+          "context": "",
+          "response": "Dogs are domesticated animals that usually are more active and rely on their owner. Cats, on average, are more solitary creatures. They can be left alone longer and are more self sufficient. Dogs need lots of attention and activity while cats can entertain themselves.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "71",
+      "prompt": "What can an organization do to increase employee satisfaction apart from providing monetary benefits? What can be the focus areas? Are there any daily lists of activities which can be beneficial in this aspect?",
+      "source": {
+        "source_index": 9422,
+        "prompt_tokens": 66,
+        "original_record": {
+          "instruction": "What can an organization do to increase employee satisfaction apart from providing monetary benefits? What can be the focus areas? Are there any daily lists of activities which can be beneficial in this aspect?",
+          "context": "",
+          "response": "In modern times people are more concerned about physical well being. An organization can increase employee satisfaction and their productivity simultaneously by focussing on certain aspects which would help in improving their physical health. They should indulge in group activities which will engage the employees to follow healthier habits and lifestyle changes.\n\nTo improve physical health, organizations can take help from any collaborative app which tracks physical exercise and integrate it with internal social networks. Weekly/Monthly activity goals and new fitness challenges can be set and leaderboards can be published to encourage participation. Apart from that, the importance of a healthy diet and rest needs to be stressed as well. Strategic partnerships with healthy food manufacturers, organic grocery retailers and giving employee discounts will incentivize the process.\n\nOne other aspect which is vastly ignored is mental health. Encouraging employees to perform yoga or meditation are some of the key focus areas which an organization can explore.\n\nAre there any daily lists of activities which can be beneficial in this aspect?\n\nHere are few activities which can be performed as a step towards healthier lifestyle:\n1. Complete at least 5k steps everyday\n2. Meditate for 15 mins thrice a week\n3. Perform high-intensity interval training twice a week\n4. Switch to organic foods\n5. Get at least 7 hours of sleep",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "72",
+      "prompt": "What is the most likely solution to fermi's paradox",
+      "source": {
+        "source_index": 10693,
+        "prompt_tokens": 40,
+        "original_record": {
+          "instruction": "What is the most likely solution to fermi's paradox",
+          "context": "",
+          "response": "This is highly debatable topic and there are several solutions to the Fermi's paradox.However the great filter seems to be the one which has high probabilities than other. in the Great Filter scenario, something occurs to civilization at some point of their lifetime that cause termination and extinction. it is not clear so far what that event could be, and whether it is man-made or form outside.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "73",
+      "prompt": "Which of these would I find on a pirate ship: oars, cannons, gym shoes, air conditioning, swords, frisbee golf set",
+      "source": {
+        "source_index": 9381,
+        "prompt_tokens": 58,
+        "original_record": {
+          "instruction": "Which of these would I find on a pirate ship: oars, cannons, gym shoes, air conditioning, swords, frisbee golf set",
+          "context": "",
+          "response": "On a pirate ship you’d probably find oars, cannons, and swords. You wouldn’t find gym shoes, air conditioning, or a frisbee golf set",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "74",
+      "prompt": "Where is the home country of Joan of Arc?",
+      "source": {
+        "source_index": 14398,
+        "prompt_tokens": 39,
+        "original_record": {
+          "instruction": "Where is the home country of Joan of Arc?",
+          "context": "",
+          "response": "France",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "75",
+      "prompt": "Classify these various instruments as either percussion or woodwind instruments: flute, clarinet, drum, bassoon, marimba, cymbal",
+      "source": {
+        "source_index": 9157,
+        "prompt_tokens": 59,
+        "original_record": {
+          "instruction": "Classify these various instruments as either percussion or woodwind instruments: flute, clarinet, drum, bassoon, marimba, cymbal",
+          "context": "",
+          "response": "The drum, marimba and cymbal are percussion instruments. The flute, clarinet, and bassoon are woodwind instruments.",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "76",
+      "prompt": "what is snow skiing\n\nContext:\nSkiing is the use of skis to glide on snow. Variations of purpose include basic transport, a recreational activity, or a competitive winter sport. Many types of competitive skiing events are recognized by the International Olympic Committee (IOC), and the International Ski Federation (FIS).",
+      "source": {
+        "source_index": 2508,
+        "prompt_tokens": 93,
+        "original_record": {
+          "instruction": "what is snow skiing",
+          "context": "Skiing is the use of skis to glide on snow. Variations of purpose include basic transport, a recreational activity, or a competitive winter sport. Many types of competitive skiing events are recognized by the International Olympic Committee (IOC), and the International Ski Federation (FIS).",
+          "response": "skiing is a form of outdoor winter sport. Done in the mountains. You can ski on piste and off piste.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "77",
+      "prompt": "What is the B61 nuclear bomb?\n\nContext:\nThe B61 nuclear bomb is the primary thermonuclear gravity bomb in the United States Enduring Stockpile following the end of the Cold War. It is a low to intermediate-yield strategic and tactical nuclear weapon featuring a two-stage radiation implosion design.",
+      "source": {
+        "source_index": 13473,
+        "prompt_tokens": 92,
+        "original_record": {
+          "instruction": "What is the B61 nuclear bomb?",
+          "context": "The B61 nuclear bomb is the primary thermonuclear gravity bomb in the United States Enduring Stockpile following the end of the Cold War. It is a low to intermediate-yield strategic and tactical nuclear weapon featuring a two-stage radiation implosion design.",
+          "response": "The B61 nuclear bomb is a low to intermediate yield strategic and tactical nuclear weapon. It features a two-stage radiation implosion design, and is the primary thermonuclear gravity bomb in the United States Enduring stockpile following the end of the Cold War.",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "78",
+      "prompt": "Which companies have the Paypal Mafia founded?\n\nContext:\nThe \"PayPal Mafia\" is a group of former PayPal employees and founders who have since founded and/or developed additional technology companies such as Tesla, Inc., LinkedIn, Palantir Technologies, SpaceX, Affirm, Slide, Kiva, YouTube, Yelp, and Yammer. Most of the members attended Stanford University or University of Illinois Urbana–Champaign at some point in their studies.",
+      "source": {
+        "source_index": 7021,
+        "prompt_tokens": 118,
+        "original_record": {
+          "instruction": "Which companies have the Paypal Mafia founded?",
+          "context": "The \"PayPal Mafia\" is a group of former PayPal employees and founders who have since founded and/or developed additional technology companies such as Tesla, Inc., LinkedIn, Palantir Technologies, SpaceX, Affirm, Slide, Kiva, YouTube, Yelp, and Yammer. Most of the members attended Stanford University or University of Illinois Urbana–Champaign at some point in their studies.",
+          "response": "Tesla, Inc., LinkedIn, Palantir Technologies, SpaceX, Affirm, Slide, Kiva, YouTube, Yelp, and Yammer",
+          "category": "summarization"
+        }
+      }
+    },
+    {
+      "id": "79",
+      "prompt": "What is a computer?",
+      "source": {
+        "source_index": 12895,
+        "prompt_tokens": 34,
+        "original_record": {
+          "instruction": "What is a computer?",
+          "context": "",
+          "response": "A computer is an electronic device that generates output from input by the user. A computer can have a visual display to show user input as well as output. Modern computers have lot of sophisticated parts which includes a monitor for display, a keyboard for typing input, a mouse for browsing and CPU for processing the input.",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "80",
+      "prompt": "How can I ask my aging father-in-law to see the cardiologist when he doesn't want to go?",
+      "source": {
+        "source_index": 2887,
+        "prompt_tokens": 51,
+        "original_record": {
+          "instruction": "How can I ask my aging father-in-law to see the cardiologist when he doesn't want to go?",
+          "context": "",
+          "response": "Papa, I was concerned yesterday when you started getting shortness of breath and your chest started to hurt you.  It made me really concerned for you.\n\nPapa, I want to tell you something, I know your daughter would want to say to you, but it is really hard for her to say.  You are a strong man.  Your daughter has always seen you as a strong man.  Asking you to do something you wouldn't want to do is something she couldn't picture herself asking you to do.  Yesterday, she wanted to beg you to go see the cardiologist to check on your heart.  She knows you hate to go to the doctor.\n\nShe didn't want you to see the cardiologist because she thinks you are no longer a strong man.  It is because she loves you.  She wants you around for many years.  She wants you to be part of seeing our kids grow up.  She wants you to come to your grandkids sporting events.  \n\nAs your son-in-law, I am asking you to come with me to the cardiologist.  I'll respect your privacy.  I can come in with you or I can wait out in the family room.  You can take it one step at a time.  They will give you a few tests.  You'll get the results.  The doctor will talk to you about the results and discuss any recommendations they may have.  It is in your control to take those recommendations.  You will never loose control.\n\nWhat do you think, Papa.  Can I take you to the doctor?",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "81",
+      "prompt": "What's the world looks like in 1000 years?",
+      "source": {
+        "source_index": 1687,
+        "prompt_tokens": 43,
+        "original_record": {
+          "instruction": "What's the world looks like in 1000 years?",
+          "context": "",
+          "response": "I don't know the exact answer but one thing I do know is that human beings was extinct on the earth. Enjoy :)",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "82",
+      "prompt": "Classify each of the following as a liquid or solid: water, mailbox, soda, coffee, bush, grass, milk",
+      "source": {
+        "source_index": 5646,
+        "prompt_tokens": 54,
+        "original_record": {
+          "instruction": "Classify each of the following as a liquid or solid: water, mailbox, soda, coffee, bush, grass, milk",
+          "context": "",
+          "response": "Water: Liquid\nMailbox: Solid\nSoda: Liquid\nCoffee: Liquid\nBush: Solid\nGrass: Solid\nMilk: Liquid",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "83",
+      "prompt": "Neeraj Chopra the Tokyo Olympic Gold Medallist won the Silver Medal at",
+      "source": {
+        "source_index": 10396,
+        "prompt_tokens": 46,
+        "original_record": {
+          "instruction": "Neeraj Chopra the Tokyo Olympic Gold Medallist won the Silver Medal at",
+          "context": "",
+          "response": "Diamond League Meet in Stockholm",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "84",
+      "prompt": "Is KQKZ a commercial radio station?\n\nContext:\nKQKZ (92.1 FM \"Q92.1\") is a commercial radio station that is licensed to serve the community of Bakersfield, California. It is owned by Lotus Communications. Its studios are located in southwest Bakersfield, while its transmitter is located northeast of the city. It is a classic hits station branded Q92.1 (pronounced Q ninety-two-one).",
+      "source": {
+        "source_index": 12426,
+        "prompt_tokens": 124,
+        "original_record": {
+          "instruction": "Is KQKZ a commercial radio station?",
+          "context": "KQKZ (92.1 FM \"Q92.1\") is a commercial radio station that is licensed to serve the community of Bakersfield, California. It is owned by Lotus Communications. Its studios are located in southwest Bakersfield, while its transmitter is located northeast of the city. It is a classic hits station branded Q92.1 (pronounced Q ninety-two-one).",
+          "response": "Yes, it is a commercial radio station.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "85",
+      "prompt": "What is the significance of a diploma?\n\nContext:\nA diploma is a document awarded by an educational institution (such as a college or university) testifying the recipient has graduated by successfully completing their courses of studies. Historically, it has also referred to a charter or official document of diplomacy.",
+      "source": {
+        "source_index": 9897,
+        "prompt_tokens": 87,
+        "original_record": {
+          "instruction": "What is the significance of a diploma?",
+          "context": "A diploma is a document awarded by an educational institution (such as a college or university) testifying the recipient has graduated by successfully completing their courses of studies. Historically, it has also referred to a charter or official document of diplomacy.",
+          "response": "A diploma testifies the recipient has graduated by successfully completing their courses of studies.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "86",
+      "prompt": "Identify which instrument is string or percussion: Kemanek, Buzuq",
+      "source": {
+        "source_index": 5338,
+        "prompt_tokens": 45,
+        "original_record": {
+          "instruction": "Identify which instrument is string or percussion: Kemanek, Buzuq",
+          "context": "",
+          "response": "Buzuq is string, Kemanek is percussion.",
+          "category": "classification"
+        }
+      }
+    },
+    {
+      "id": "87",
+      "prompt": "How do I build my own computer?",
+      "source": {
+        "source_index": 2883,
+        "prompt_tokens": 37,
+        "original_record": {
+          "instruction": "How do I build my own computer?",
+          "context": "",
+          "response": "To build a computer you will need to set the scope as to what you would like your computer to do. If you will be working on animation, you may want to budget for a stronger graphics card unit (GPU). Similarly, if you are building a gaming computer, a powerful GPU and a solid state drive (SSD) will improve your gaming performance. Additionally, you will need to check the compatibility of all items that you purchase to ensure that your build will actually support each other. While this may be daunting, it actually allows you to have much creative freedom over your computer needs. To find more information on how to build a computer and on what materials to purchase, you should check out available resources online such as YouTube channel \"Linus Tech Tips\" for build inspiration.",
+          "category": "general_qa"
+        }
+      }
+    },
+    {
+      "id": "88",
+      "prompt": "Explain how sampling bias in Voice Of Customer research could adversely affect a marketing analysis of customers' post-purchase experience with a product.",
+      "source": {
+        "source_index": 1862,
+        "prompt_tokens": 56,
+        "original_record": {
+          "instruction": "Explain how sampling bias in Voice Of Customer research could adversely affect a marketing analysis of customers' post-purchase experience with a product.",
+          "context": "",
+          "response": "Recently I bought a TV from Amazon after extensive research and analysis. The TV manufacturer promptly followed up two weeks after the purchase. The post-purchase experience survey had questions like the following: \n\n\n·  \tDid you buy it from a store/online? \n\n·  \tAre you satisfied with your order? \n\n·  \tWhich store did you visit? \n\n·  \tWas the self-assembly instructions easy to follow? \n\n·  \tWhat other items would you consider purchasing from our brand? \n\n  \nThe above questions were too generic from the TV manufacturer, and they missed the mark in identifying me as a persona and my buying criteria. I bought the TV for my basement as a secondary TV, and I picked a TV brand with standard features to be cost-effective. Below are a few sampling biases from the survey \n\n\nBuyer’s criteria \n\nThe survey didn’t identify the TV for primary usage. I purchased this as a secondary TV, and my expectations were low, but I’m satisfied with the TV. I wouldn’t have picked this brand if this was my primary TV purchase. This is a classic example of sampling bias where the survey didn’t identify my buying criteria and resulted in skewed results. \n\nAudience segmentation \n\nAs a millennial, my primary purchase channel is online. I rely heavily on YouTube reviews and blogs for my research. The TV survey aimed at in-store purchases and needed to capture the online experience correctly. This type of sampling bias results in incorrect market analysis.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "89",
+      "prompt": "Who were the founding members of id Software?\n\nContext:\nid Software LLC (/ɪd/) is an American video game developer based in Richardson, Texas. It was founded on February 1, 1991, by four members of the computer company Softdisk: programmers John Carmack and John Romero, game designer Tom Hall, and artist Adrian Carmack.",
+      "source": {
+        "source_index": 3882,
+        "prompt_tokens": 102,
+        "original_record": {
+          "instruction": "Who were the founding members of id Software?",
+          "context": "id Software LLC (/ɪd/) is an American video game developer based in Richardson, Texas. It was founded on February 1, 1991, by four members of the computer company Softdisk: programmers John Carmack and John Romero, game designer Tom Hall, and artist Adrian Carmack.",
+          "response": "The founding members of id Software were John Carmack, John Romero, Tom Hall, and Adrian Carmack.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "90",
+      "prompt": "In World Athletic Championship Eugene, Oregon, Neeraj Chopra won the Silver medal by throwing how many meters",
+      "source": {
+        "source_index": 3981,
+        "prompt_tokens": 51,
+        "original_record": {
+          "instruction": "In World Athletic Championship Eugene, Oregon, Neeraj Chopra won the Silver medal by throwing how many meters",
+          "context": "",
+          "response": "88.13m",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "91",
+      "prompt": "Where are oysters found?\n\nContext:\nOyster is the common name for a number of different families of salt-water bivalve molluscs that live in marine or brackish habitats. In some species, the valves are highly calcified, and many are somewhat irregular in shape. Many, but not all oysters are in the superfamily Ostreoidea.",
+      "source": {
+        "source_index": 9421,
+        "prompt_tokens": 103,
+        "original_record": {
+          "instruction": "Where are oysters found?",
+          "context": "Oyster is the common name for a number of different families of salt-water bivalve molluscs that live in marine or brackish habitats. In some species, the valves are highly calcified, and many are somewhat irregular in shape. Many, but not all oysters are in the superfamily Ostreoidea.",
+          "response": "Oyster is the common name for a number of different families of salt-water bivalve molluscs that live in marine or brackish habitats.",
+          "category": "closed_qa"
+        }
+      }
+    },
+    {
+      "id": "92",
+      "prompt": "Change this to future tense\n\nContext:\nHe has been a leading film critic in the country for over a quarter of a century.",
+      "source": {
+        "source_index": 8669,
+        "prompt_tokens": 55,
+        "original_record": {
+          "instruction": "Change this to future tense",
+          "context": "He has been a leading film critic in the country for over a quarter of a century.",
+          "response": "He will be a leading film critic in the country for over a quarter of a century.",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "93",
+      "prompt": "How much did Shaffer donate?\n\nContext:\nIn 2018, Butler County Community College created The Shaffer School of Nursing and Allied Health after Shaffer donated $1 million to the school.",
+      "source": {
+        "source_index": 14017,
+        "prompt_tokens": 70,
+        "original_record": {
+          "instruction": "How much did Shaffer donate?",
+          "context": "In 2018, Butler County Community College created The Shaffer School of Nursing and Allied Health after Shaffer donated $1 million to the school.",
+          "response": "$1 million",
+          "category": "information_extraction"
+        }
+      }
+    },
+    {
+      "id": "94",
+      "prompt": "Write a polite e-mail from my cat to the neighbor's cat, asking it to please stay out of his special area of the lawn.",
+      "source": {
+        "source_index": 6290,
+        "prompt_tokens": 57,
+        "original_record": {
+          "instruction": "Write a polite e-mail from my cat to the neighbor's cat, asking it to please stay out of his special area of the lawn.",
+          "context": "",
+          "response": "Dear Mittens,\n\nHow are you? It's been a lovely summer so far, and I can see that you are enjoying the great outdoors like I am. Our backyard has some lovely sunny spots to warm up in. You are most welcome to visit whenever you like. However, may I make one request? The southwest corner of the lawn beyond the oak tree is my special warming spot. I regularly use it and would be grateful if you could instead use another area if you visit, like the concrete slab immediately west.\n\nGratefully,\nGrumpers",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "95",
+      "prompt": "What is the best way to make a camp fire",
+      "source": {
+        "source_index": 12506,
+        "prompt_tokens": 39,
+        "original_record": {
+          "instruction": "What is the best way to make a camp fire",
+          "context": "",
+          "response": "Nothing screams camping out in the wilderness like building a campfire.   The memories, conversations, scents, roasted marshmallows, and crackling of the wood are all part of the experience.   In order to build a strong campfire, you need to perform the following steps.\nStep 1.  Clear a perimeter that is roughly 12 feet in diameter.   Make sure you are in an open area, where tree limbs are not hanging over the campfire to avoid secondary fires.   Before you start the fire, get all of the necessary components such as dry kindle/twigs, larger sticks, and larger logs, paper, and lighter\nStep 2.   Build a small tepee shape with the dry kindle and dry small logs.    I would recommend adding paper with the kindle to assist in starting the fire.\nStep 3.  Stack larger sticks around the teepee structure in a square formation.   Build up multiple levels, so the square structue is higher than the teepee.   This will help the fire expand and spread to the surrounding structure.\nStep 4.  Light the paper in the teepee with a match or lighter, and watch the  dry kindle  start to catch.    At this early stage, you will most likely see smoke.   You may need to blow on the teepee structure lightly in order to add some oxygen to the fire and help it catch to the larger sticks square structure.\nStep 5.  Once the square structure begins to light, start to add larger logs diagonally across the structure.   The diagonal formation will fuel the fire, and expand upwards .\nStep 6.  Keep adding larger logs to maintain the fire.   With the prior kindle, sticks, and logs already hot, adding the new larger logs will burn quickly and self ignite.\nStep 7.   When you are done enjoying the fire, have a couple of buckets of water nearby to extinguish it.   Do not leave the campfire unattended as the hot coals and wind could cause a unintended spread.",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "96",
+      "prompt": "Why do people like the game Diplomacy?",
+      "source": {
+        "source_index": 820,
+        "prompt_tokens": 39,
+        "original_record": {
+          "instruction": "Why do people like the game Diplomacy?",
+          "context": "",
+          "response": "Diplomacy is a strategic board game that does not rely on dice or other game elements to introduce randomness into results of gameplay. In the game Diplomacy, players negotiate, form alliances, and betray each other in an effort to occupy geographic provinces and control of \"supply centers\" to win the game. \n\nPeople like playing the game Diplomacy because it is unique compared to other strategic board games. In Diplomacy, all players submit their \"orders\" to move their pieces around the board into a box and those orders are adjudicated at the same time, making it difficult to gain an advantage over another player without communicating and planning out moves with other players. The only variable in the game is each player's ability to convince the other players to do what they want. Some people find this aspect of negotiation-based game play compelling, while others find the \"anything goes\" nature of these negotiations repelling. Therefore, Diplomacy is sometimes referred to as the \"game that ruins friendships.\"",
+          "category": "creative_writing"
+        }
+      }
+    },
+    {
+      "id": "97",
+      "prompt": "What are 3 things I should always have before leaving my house?",
+      "source": {
+        "source_index": 14379,
+        "prompt_tokens": 43,
+        "original_record": {
+          "instruction": "What are 3 things I should always have before leaving my house?",
+          "context": "",
+          "response": "Always make sure you have your wallet, keys and phone with you",
+          "category": "brainstorming"
+        }
+      }
+    },
+    {
+      "id": "98",
+      "prompt": "What are \"VTubers\"?",
+      "source": {
+        "source_index": 12111,
+        "prompt_tokens": 36,
+        "original_record": {
+          "instruction": "What are \"VTubers\"?",
+          "context": "",
+          "response": "VTubers are short for \"Virtual Youtubers\". The first VTuber was \"Kizuna AI\", who was using a 3D avatar and acted in various funny short videos and claimed to be a \"Super AI\". In reality Kizuna AI was acted by Kasuga Nozomi, an voice actor, who also later revealed her identity in the Kizuna API project. The debut of Kizuna AI prompted more people to become VTubers, and there began a whole industry from drawing avatars (mostly anime characters), to making 2D (called Live2D) and 3D models, to companies that recruit and support talents that act as \"VTubers\". The VTuber industry boomed as the live streaming industry gained momentum, and in many cases, streamers find it more relaxing to use an avatar rather than showing their real faces, bringing in a new generation of streamers into the industry. Right now, some of the most famous female streamers are virtual youtubers, such as Gawr Gura from Hololive Productions.",
+          "category": "open_qa"
+        }
+      }
+    },
+    {
+      "id": "99",
+      "prompt": "Does platonic love hurt?",
+      "source": {
+        "source_index": 12345,
+        "prompt_tokens": 35,
+        "original_record": {
+          "instruction": "Does platonic love hurt?",
+          "context": "",
+          "response": "Friendship breakups truly are not talked about enough. I feel like there's plenty of advice for how to deal with exes, but nearly none for how to recover from a very important friendship in your life ending. It hurts like hell and if you were really attached to the person, it hurts just as much--if not even more. Platonic love is no less profound than romantic love.",
+          "category": "creative_writing"
+        }
+      }
+    }
+  ],
+  "source": {
+    "dataset": "databricks/databricks-dolly-15k",
+    "revision": "bdd27f4d94b9c1f951818a7da7fd7aeea5dbff1a",
+    "url": "https://huggingface.co/datasets/databricks/databricks-dolly-15k",
+    "license": "CC-BY-SA-3.0",
+    "source_file_sha256": "2df9083338b4abd6bceb5635764dab5d833b393b55759dffb0959b6fcbf794ec",
+    "seed": 20261103,
+    "method": "Random sampling within each of the 8 source categories, followed by a random shuffle. No filtering by classifier scores or watermark outcomes.",
+    "input_filter": "Nonempty instruction and at most 128 Qwen chat-template tokens, including the supplied context. No semantic filters.",
+    "original_counts": {
+      "closed_qa": 1773,
+      "classification": 2136,
+      "open_qa": 3742,
+      "information_extraction": 1506,
+      "brainstorming": 1766,
+      "general_qa": 2191,
+      "summarization": 1188,
+      "creative_writing": 709
+    },
+    "eligible_counts": {
+      "classification": 2121,
+      "open_qa": 3742,
+      "brainstorming": 1758,
+      "general_qa": 2157,
+      "information_extraction": 165,
+      "creative_writing": 707,
+      "summarization": 143,
+      "closed_qa": 226
+    },
+    "selected_counts": {
+      "brainstorming": 13,
+      "open_qa": 12,
+      "general_qa": 12,
+      "classification": 13,
+      "summarization": 12,
+      "information_extraction": 12,
+      "closed_qa": 13,
+      "creative_writing": 13
+    },
+    "human_reference_usage": "Original responses are retained for later analysis and are never supplied to the generator or detectors."
+  }
+}

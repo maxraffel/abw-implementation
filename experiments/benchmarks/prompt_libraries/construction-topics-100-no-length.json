@@ -1,0 +1,709 @@
+{
+  "source": {
+    "description": "Construction topic essays with word and paragraph length instructions removed.",
+    "parent_library": "construction-topics-100",
+    "parent_sha256": "79ca610c2342dc1a2f171ed1c8c8ff6e6682f67a6441e74cad9f10c0703d3320"
+  },
+  "cases": [
+    {
+      "id": "medicine-01",
+      "prompt": "Write a varied, engaging essay about how medical imaging changed the way physicians investigate unexplained symptoms. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-01",
+      "prompt": "Write a varied, engaging essay about how the economics of a rental market changes when a city adds housing. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-01",
+      "prompt": "Write a varied, engaging essay about how artists use color and composition to direct attention in a still life. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-01",
+      "prompt": "Write a varied, engaging essay about how software developers use automated tests to keep a calendar application reliable. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-01",
+      "prompt": "Write a varied, engaging essay about how a youth sports coach balances player development with competition. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-02",
+      "prompt": "Write a varied, engaging essay about how family medicine brings prevention, diagnosis, and follow-up into one place. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-02",
+      "prompt": "Write a varied, engaging essay about how inflation changes household budgets and business decisions. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-02",
+      "prompt": "Write a varied, engaging essay about how ceramic art balances practical use with visual expression. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-02",
+      "prompt": "Write a varied, engaging essay about how software teams design interfaces that people can use with a screen reader. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-02",
+      "prompt": "Write a varied, engaging essay about how team sports use practice drills to build communication under pressure. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-03",
+      "prompt": "Write a varied, engaging essay about how rehabilitation medicine helps patients regain independence after a stroke. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-03",
+      "prompt": "Write a varied, engaging essay about how behavioral economics explains why people put off saving for retirement. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-03",
+      "prompt": "Write a varied, engaging essay about how sculpture changes a viewer's experience of space in a gallery. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-03",
+      "prompt": "Write a varied, engaging essay about how version control helps software developers collaborate on the same code. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-03",
+      "prompt": "Write a varied, engaging essay about how advances in timing changed the way track sports record performance. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-04",
+      "prompt": "Write a varied, engaging essay about how advances in anesthesia reshaped the practice of surgery. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-04",
+      "prompt": "Write a varied, engaging essay about how wages and working conditions interact in labor economics. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-04",
+      "prompt": "Write a varied, engaging essay about how portrait art can convey both a sitter's status and personality. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-04",
+      "prompt": "Write a varied, engaging essay about how software engineers decide when to split a large application into smaller services. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-04",
+      "prompt": "Write a varied, engaging essay about how the rules of different racket sports shape the tactics players use. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-05",
+      "prompt": "Write a varied, engaging essay about what medical case conferences teach physicians about diagnostic uncertainty. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-05",
+      "prompt": "Write a varied, engaging essay about how the economics of insurance explains why people share financial risk. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-05",
+      "prompt": "Write a varied, engaging essay about how printmaking artists use repetition and variation in a series. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-05",
+      "prompt": "Write a varied, engaging essay about how software interfaces help developers connect applications that store data differently. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-05",
+      "prompt": "Write a varied, engaging essay about how adaptive sports design equipment and rules around different abilities. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-06",
+      "prompt": "Write a varied, engaging essay about how the practice of palliative medicine changes conversations about care. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-06",
+      "prompt": "Write a varied, engaging essay about how queues and prices distribute scarce goods in different economic settings. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-06",
+      "prompt": "Write a varied, engaging essay about how artists use light and shadow differently in drawings and paintings. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-06",
+      "prompt": "Write a varied, engaging essay about how software teams plan a database migration for an application people use every day. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-06",
+      "prompt": "Write a varied, engaging essay about how officials in team sports make decisions with limited time and changing viewpoints. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-07",
+      "prompt": "Write a varied, engaging essay about how emergency medicine teams decide which patients need attention first. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-07",
+      "prompt": "Write a varied, engaging essay about how economic incentives influence whether commuters shift their travel times. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-07",
+      "prompt": "Write a varied, engaging essay about how art conservators decide how much of a damaged painting to restore. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-07",
+      "prompt": "Write a varied, engaging essay about how offline-first software keeps working when an internet connection drops. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-07",
+      "prompt": "Write a varied, engaging essay about how a sports team adapts its tactics when a match moves outdoors in poor weather. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-08",
+      "prompt": "Write a varied, engaging essay about what makes a medical screening program worthwhile for a community. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-08",
+      "prompt": "Write a varied, engaging essay about how opportunity cost shapes economic decisions in a household with limited time. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-08",
+      "prompt": "Write a varied, engaging essay about how textile artists use pattern and texture to tell a story. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-08",
+      "prompt": "Write a varied, engaging essay about how software developers design settings and defaults for new users. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-08",
+      "prompt": "Write a varied, engaging essay about how endurance sports teams balance training with rest during a season. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-09",
+      "prompt": "Write a varied, engaging essay about how geriatric medicine adapts care to the needs of older adults. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-09",
+      "prompt": "Write a varied, engaging essay about how international trade economics explains why regions specialize in different goods. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-09",
+      "prompt": "Write a varied, engaging essay about how artists turn commonplace objects into works of assemblage art. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-09",
+      "prompt": "Write a varied, engaging essay about how code reviews help software teams share knowledge about design decisions. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-09",
+      "prompt": "Write a varied, engaging essay about how the role of a captain differs across team sports. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-10",
+      "prompt": "Write a varied, engaging essay about how laboratory medicine connects a blood sample to a clinical decision. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-10",
+      "prompt": "Write a varied, engaging essay about how economic competition changes when a new grocery chain enters a neighborhood. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-10",
+      "prompt": "Write a varied, engaging essay about how the arrangement of paintings can shape the story of an art exhibition. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-10",
+      "prompt": "Write a varied, engaging essay about how software documentation helps a new developer understand a large codebase. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-10",
+      "prompt": "Write a varied, engaging essay about how point systems shape strategy in judged sports such as gymnastics and diving. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-11",
+      "prompt": "Write a varied, engaging essay about how clinical medicine uses patient histories alongside physical examinations. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-11",
+      "prompt": "Write a varied, engaging essay about how minimum wages are studied in labor economics. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-11",
+      "prompt": "Write a varied, engaging essay about how artists use negative space in drawings, prints, and paintings. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-11",
+      "prompt": "Write a varied, engaging essay about how software teams diagnose slow searches in a product catalog. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-11",
+      "prompt": "Write a varied, engaging essay about how youth sports leagues group players by age, skill, or experience. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-12",
+      "prompt": "Write a varied, engaging essay about how preventive medicine is practiced in a rural community clinic. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-12",
+      "prompt": "Write a varied, engaging essay about how the economics of public goods helps explain who pays for street lighting. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-12",
+      "prompt": "Write a varied, engaging essay about how artists use sketchbooks to develop ideas before making finished works. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-12",
+      "prompt": "Write a varied, engaging essay about how software internationalization goes beyond translating menu text. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-12",
+      "prompt": "Write a varied, engaging essay about how athletes in individual sports develop routines before a competition. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-13",
+      "prompt": "Write a varied, engaging essay about how evidence-based medicine brings research and patient preferences together. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-13",
+      "prompt": "Write a varied, engaging essay about how an economic downturn can affect employment across a local supply chain. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-13",
+      "prompt": "Write a varied, engaging essay about how photographic art can present contrasting views of the same street. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-13",
+      "prompt": "Write a varied, engaging essay about how software teams design useful logs and dashboards for a booking application. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-13",
+      "prompt": "Write a varied, engaging essay about how sports broadcasters help new viewers understand an unfamiliar match. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-14",
+      "prompt": "Write a varied, engaging essay about how medical simulation helps clinicians practice difficult conversations. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-14",
+      "prompt": "Write a varied, engaging essay about how the economics of secondhand markets depends on trust and information. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-14",
+      "prompt": "Write a varied, engaging essay about how landscape painting reveals what an artist chooses to leave out. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-14",
+      "prompt": "Write a varied, engaging essay about how software release teams roll out a new feature to users in stages. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-14",
+      "prompt": "Write a varied, engaging essay about how video replay has changed spectators' experience of officiating in sports. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-15",
+      "prompt": "Write a varied, engaging essay about how occupational medicine addresses health problems that develop at work. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-15",
+      "prompt": "Write a varied, engaging essay about how changing interest rates influence borrowing across an economy. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-15",
+      "prompt": "Write a varied, engaging essay about how artists use scale to change the impact of a familiar image. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-15",
+      "prompt": "Write a varied, engaging essay about how software developers make error messages easier to understand and act on. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-15",
+      "prompt": "Write a varied, engaging essay about how sports teams use substitutions to manage the pace of a match. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-16",
+      "prompt": "Write a varied, engaging essay about how pediatric medicine changes as children grow into adolescents. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-16",
+      "prompt": "Write a varied, engaging essay about how economies of scale affect the price of making and delivering bread. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-16",
+      "prompt": "Write a varied, engaging essay about how art made from reused materials draws attention to the materials themselves. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-16",
+      "prompt": "Write a varied, engaging essay about how software teams choose a data model for a shared to-do application. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-16",
+      "prompt": "Write a varied, engaging essay about how sports venues shape the experience of home and visiting teams. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-17",
+      "prompt": "Write a varied, engaging essay about how medical teams coordinate care when a patient has several chronic conditions. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-17",
+      "prompt": "Write a varied, engaging essay about how the economics of taxation distinguishes who pays a tax from who bears its cost. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-17",
+      "prompt": "Write a varied, engaging essay about how artists use self-portraits to present different versions of identity. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-17",
+      "prompt": "Write a varied, engaging essay about how software refactoring can make an application easier to change without altering its behavior. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-17",
+      "prompt": "Write a varied, engaging essay about how sports tournament formats change the way teams approach early matches. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-18",
+      "prompt": "Write a varied, engaging essay about how medical interpreters help patients and clinicians understand one another. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-18",
+      "prompt": "Write a varied, engaging essay about how price signals guide economic decisions during a shortage. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-18",
+      "prompt": "Write a varied, engaging essay about how art students learn to discuss each other's work in group critiques. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-18",
+      "prompt": "Write a varied, engaging essay about how software designers help users finish a task across phones and desktop computers. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-18",
+      "prompt": "Write a varied, engaging essay about how athletes transfer skills when they move from one sport to another. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-19",
+      "prompt": "Write a varied, engaging essay about how medical care changes when a patient moves from hospital to home. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-19",
+      "prompt": "Write a varied, engaging essay about how the economics of household work changes when unpaid care is counted. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-19",
+      "prompt": "Write a varied, engaging essay about how collage artists build meaning through unexpected juxtapositions. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-19",
+      "prompt": "Write a varied, engaging essay about how software teams use prototypes to test different approaches to online forms. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-19",
+      "prompt": "Write a varied, engaging essay about how training for a relay differs from training for an individual race in track sports. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-20",
+      "prompt": "Write a varied, engaging essay about how physical examination skills remain useful in modern medicine. Use concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-20",
+      "prompt": "Write a varied, engaging essay about how economic inequality affects the opportunities available to children. Use concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-20",
+      "prompt": "Write a varied, engaging essay about how public sculpture can invite people to look again at a familiar square. Use concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-20",
+      "prompt": "Write a varied, engaging essay about how software developers plan for file compatibility across application versions. Use concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-20",
+      "prompt": "Write a varied, engaging essay about how recreational sports leagues write rules that encourage fair play. Use concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    }
+  ]
+}

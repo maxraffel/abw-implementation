@@ -1,0 +1,707 @@
+{
+  "source": {
+    "description": "Original essay prompts written in the style of the construction-topics library."
+  },
+  "cases": [
+    {
+      "id": "medicine-01",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medical imaging changed the way physicians investigate unexplained symptoms. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-01",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the economics of a rental market changes when a city adds housing. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-01",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists use color and composition to direct attention in a still life. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-01",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software developers use automated tests to keep a calendar application reliable. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-01",
+      "prompt": "Write a varied, engaging essay of about 450 words about how a youth sports coach balances player development with competition. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-02",
+      "prompt": "Write a varied, engaging essay of about 450 words about how family medicine brings prevention, diagnosis, and follow-up into one place. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-02",
+      "prompt": "Write a varied, engaging essay of about 450 words about how inflation changes household budgets and business decisions. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-02",
+      "prompt": "Write a varied, engaging essay of about 450 words about how ceramic art balances practical use with visual expression. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-02",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams design interfaces that people can use with a screen reader. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-02",
+      "prompt": "Write a varied, engaging essay of about 450 words about how team sports use practice drills to build communication under pressure. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-03",
+      "prompt": "Write a varied, engaging essay of about 450 words about how rehabilitation medicine helps patients regain independence after a stroke. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-03",
+      "prompt": "Write a varied, engaging essay of about 450 words about how behavioral economics explains why people put off saving for retirement. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-03",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sculpture changes a viewer's experience of space in a gallery. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-03",
+      "prompt": "Write a varied, engaging essay of about 450 words about how version control helps software developers collaborate on the same code. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-03",
+      "prompt": "Write a varied, engaging essay of about 450 words about how advances in timing changed the way track sports record performance. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-04",
+      "prompt": "Write a varied, engaging essay of about 450 words about how advances in anesthesia reshaped the practice of surgery. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-04",
+      "prompt": "Write a varied, engaging essay of about 450 words about how wages and working conditions interact in labor economics. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-04",
+      "prompt": "Write a varied, engaging essay of about 450 words about how portrait art can convey both a sitter's status and personality. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-04",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software engineers decide when to split a large application into smaller services. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-04",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the rules of different racket sports shape the tactics players use. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-05",
+      "prompt": "Write a varied, engaging essay of about 450 words about what medical case conferences teach physicians about diagnostic uncertainty. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-05",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the economics of insurance explains why people share financial risk. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-05",
+      "prompt": "Write a varied, engaging essay of about 450 words about how printmaking artists use repetition and variation in a series. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-05",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software interfaces help developers connect applications that store data differently. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-05",
+      "prompt": "Write a varied, engaging essay of about 450 words about how adaptive sports design equipment and rules around different abilities. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-06",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the practice of palliative medicine changes conversations about care. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-06",
+      "prompt": "Write a varied, engaging essay of about 450 words about how queues and prices distribute scarce goods in different economic settings. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-06",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists use light and shadow differently in drawings and paintings. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-06",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams plan a database migration for an application people use every day. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-06",
+      "prompt": "Write a varied, engaging essay of about 450 words about how officials in team sports make decisions with limited time and changing viewpoints. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-07",
+      "prompt": "Write a varied, engaging essay of about 450 words about how emergency medicine teams decide which patients need attention first. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-07",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economic incentives influence whether commuters shift their travel times. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-07",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art conservators decide how much of a damaged painting to restore. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-07",
+      "prompt": "Write a varied, engaging essay of about 450 words about how offline-first software keeps working when an internet connection drops. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-07",
+      "prompt": "Write a varied, engaging essay of about 450 words about how a sports team adapts its tactics when a match moves outdoors in poor weather. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-08",
+      "prompt": "Write a varied, engaging essay of about 450 words about what makes a medical screening program worthwhile for a community. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-08",
+      "prompt": "Write a varied, engaging essay of about 450 words about how opportunity cost shapes economic decisions in a household with limited time. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-08",
+      "prompt": "Write a varied, engaging essay of about 450 words about how textile artists use pattern and texture to tell a story. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-08",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software developers design settings and defaults for new users. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-08",
+      "prompt": "Write a varied, engaging essay of about 450 words about how endurance sports teams balance training with rest during a season. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-09",
+      "prompt": "Write a varied, engaging essay of about 450 words about how geriatric medicine adapts care to the needs of older adults. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-09",
+      "prompt": "Write a varied, engaging essay of about 450 words about how international trade economics explains why regions specialize in different goods. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-09",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists turn commonplace objects into works of assemblage art. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-09",
+      "prompt": "Write a varied, engaging essay of about 450 words about how code reviews help software teams share knowledge about design decisions. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-09",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the role of a captain differs across team sports. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how laboratory medicine connects a blood sample to a clinical decision. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economic competition changes when a new grocery chain enters a neighborhood. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the arrangement of paintings can shape the story of an art exhibition. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software documentation helps a new developer understand a large codebase. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-10",
+      "prompt": "Write a varied, engaging essay of about 450 words about how point systems shape strategy in judged sports such as gymnastics and diving. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how clinical medicine uses patient histories alongside physical examinations. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how minimum wages are studied in labor economics. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists use negative space in drawings, prints, and paintings. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams diagnose slow searches in a product catalog. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-11",
+      "prompt": "Write a varied, engaging essay of about 450 words about how youth sports leagues group players by age, skill, or experience. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how preventive medicine is practiced in a rural community clinic. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the economics of public goods helps explain who pays for street lighting. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists use sketchbooks to develop ideas before making finished works. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software internationalization goes beyond translating menu text. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-12",
+      "prompt": "Write a varied, engaging essay of about 450 words about how athletes in individual sports develop routines before a competition. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-13",
+      "prompt": "Write a varied, engaging essay of about 450 words about how evidence-based medicine brings research and patient preferences together. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-13",
+      "prompt": "Write a varied, engaging essay of about 450 words about how an economic downturn can affect employment across a local supply chain. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-13",
+      "prompt": "Write a varied, engaging essay of about 450 words about how photographic art can present contrasting views of the same street. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-13",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams design useful logs and dashboards for a booking application. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-13",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sports broadcasters help new viewers understand an unfamiliar match. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medical simulation helps clinicians practice difficult conversations. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the economics of secondhand markets depends on trust and information. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how landscape painting reveals what an artist chooses to leave out. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software release teams roll out a new feature to users in stages. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-14",
+      "prompt": "Write a varied, engaging essay of about 450 words about how video replay has changed spectators' experience of officiating in sports. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how occupational medicine addresses health problems that develop at work. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how changing interest rates influence borrowing across an economy. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists use scale to change the impact of a familiar image. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software developers make error messages easier to understand and act on. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-15",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sports teams use substitutions to manage the pace of a match. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how pediatric medicine changes as children grow into adolescents. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economies of scale affect the price of making and delivering bread. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art made from reused materials draws attention to the materials themselves. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams choose a data model for a shared to-do application. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-16",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sports venues shape the experience of home and visiting teams. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-17",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medical teams coordinate care when a patient has several chronic conditions. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-17",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the economics of taxation distinguishes who pays a tax from who bears its cost. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-17",
+      "prompt": "Write a varied, engaging essay of about 450 words about how artists use self-portraits to present different versions of identity. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-17",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software refactoring can make an application easier to change without altering its behavior. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-17",
+      "prompt": "Write a varied, engaging essay of about 450 words about how sports tournament formats change the way teams approach early matches. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medical interpreters help patients and clinicians understand one another. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how price signals guide economic decisions during a shortage. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how art students learn to discuss each other's work in group critiques. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software designers help users finish a task across phones and desktop computers. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-18",
+      "prompt": "Write a varied, engaging essay of about 450 words about how athletes transfer skills when they move from one sport to another. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how medical care changes when a patient moves from hospital to home. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how the economics of household work changes when unpaid care is counted. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how collage artists build meaning through unexpected juxtapositions. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software teams use prototypes to test different approaches to online forms. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-19",
+      "prompt": "Write a varied, engaging essay of about 450 words about how training for a relay differs from training for an individual race in track sports. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    },
+    {
+      "id": "medicine-20",
+      "prompt": "Write a varied, engaging essay of about 450 words about how physical examination skills remain useful in modern medicine. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "economics-20",
+      "prompt": "Write a varied, engaging essay of about 450 words about how economic inequality affects the opportunities available to children. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "economics"
+      ]
+    },
+    {
+      "id": "art-20",
+      "prompt": "Write a varied, engaging essay of about 450 words about how public sculpture can invite people to look again at a familiar square. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "art"
+      ]
+    },
+    {
+      "id": "software-20",
+      "prompt": "Write a varied, engaging essay of about 450 words about how software developers plan for file compatibility across application versions. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "software"
+      ]
+    },
+    {
+      "id": "sports-20",
+      "prompt": "Write a varied, engaging essay of about 450 words about how recreational sports leagues write rules that encourage fair play. Use several detailed paragraphs and concrete examples.",
+      "targets": [
+        "sports"
+      ]
+    }
+  ]
+}

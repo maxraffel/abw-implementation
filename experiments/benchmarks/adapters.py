@@ -1,0 +1,174 @@
+"""Recorded classifier, PRC channel, and SynthID adapters for benchmarks."""
+
+import math
+from collections import OrderedDict
+
+from attribute_based_watermarking import get_metadata
+from attribute_based_watermarking.attributes import BGERerankerClassifier, KeywordClassifier
+from attribute_based_watermarking.prc import BalancedPartitionChannel
+from attribute_based_watermarking.synthid import TransformersSynthIDBackend
+from attribute_based_watermarking.synthid.scoring import mean_score, weighted_mean_score
+
+
+class RecordedClassifierMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.cache = OrderedDict()
+
+    def score(self, text, vocabulary):
+        vocabulary = tuple(vocabulary)
+        cache_key = (text, vocabulary)
+        reused = cache_key in self.cache
+        with get_metadata().timing(
+            "classifier.score", synchronize=self.detail_sync, reused=reused
+        ):
+            if reused:
+                scores = self.cache.pop(cache_key)
+            else:
+                scores = dict(super().score(text, vocabulary))
+            self.cache[cache_key] = scores
+            if len(self.cache) > 256:
+                self.cache.popitem(last=False)
+        if reused:
+            self._record_scores(text, vocabulary, scores, reused=True)
+        return scores
+
+
+class RecordedBGEClassifier(RecordedClassifierMixin, BGERerankerClassifier):
+    pass
+
+
+class RecordedKeywordClassifier(RecordedClassifierMixin, KeywordClassifier):
+    pass
+
+
+class RecordedPRCChannel(BalancedPartitionChannel):
+    def __init__(self, runtime, options, *, share_recovery, start_token_id=None):
+        super().__init__(runtime.model, partition_options=options, start_token_id=start_token_id)
+        self.runtime = runtime
+        self.share_recovery = share_recovery
+        self.last_recovery = None
+
+    @property
+    def configuration(self):
+        return {
+            **super().configuration,
+            "benchmark_shared_recovery": self.share_recovery,
+        }
+
+    def generate_reference(self, prompt, options):
+        with self.runtime.stage("prc.reference_generate"):
+            text = super().generate_reference(prompt, options)
+        self.runtime.capture_references([text], options)
+        return text
+
+    def embed(self, prompt, bits, **kwargs):
+        with self.runtime.stage("prc.watermarked_generate"):
+            return super().embed(prompt, bits, **kwargs)
+
+    def recover(self, text, *, burn_in_tokens, bit_count, options):
+        cache_key = (text, burn_in_tokens, bit_count, options)
+        reused = (
+            self.share_recovery
+            and self.last_recovery is not None
+            and self.last_recovery[0] == cache_key
+        )
+        with self.runtime.stage("prc.recovery", reused=reused):
+            if reused:
+                _, recovered, stage_id = self.last_recovery
+            else:
+                stage_id = self.runtime.metadata.current_stage
+                recovered = super().recover(
+                    text,
+                    burn_in_tokens=burn_in_tokens,
+                    bit_count=bit_count,
+                    options=options,
+                )
+                if self.share_recovery:
+                    self.last_recovery = (cache_key, recovered, stage_id)
+        self.runtime.metadata.emit(
+            "prc", "recovery", {"reused": reused, "source_stage_id": stage_id}
+        )
+        return recovered
+
+
+class RecordedSynthIDBackend(TransformersSynthIDBackend):
+    def __init__(self, runtime, point):
+        super().__init__(runtime.model)
+        self.runtime = runtime
+        self.point = point
+
+    def _generate_texts(self, generate, options, *, role):
+        exact = self.point.get("publish_exact", False)
+        raw_options = (
+            self.runtime.raw_options(options, self.point) if exact else options
+        )
+        with self.runtime.stage(f"synthid.{role}_generate"):
+            texts = generate(raw_options)
+        if exact:
+            texts = self.runtime.publish(texts, options, role, raw_options)
+        if role == "reference":
+            self.runtime.capture_references(texts, options)
+        return texts
+
+    def _record_original_key_scores(self, texts, keys):
+        if not self.point.get("original_key_diagnostic"):
+            return
+        for index, (text, row_keys) in enumerate(zip(texts, keys, strict=True)):
+            if row_keys is None:
+                continue
+            with self.runtime.metadata.scope(batch_index=index):
+                with self.runtime.stage("synthid.original_key_scoring"):
+                    score, weighted = self._scores(text, row_keys)
+                if not math.isfinite(score):
+                    raise ValueError("original-key detector returned a non-finite score")
+                self.runtime.metadata.emit("synthid", "original_key_score", {
+                    "status": "ok",
+                    "score": score,
+                    "weighted_mean_score": weighted,
+                    "detected": score >= self.point["threshold"],
+                })
+
+    def generate(self, prompt, keys, options):
+        parent = super().generate
+        texts = self._generate_texts(
+            lambda opts: [parent(prompt, keys, opts)],
+            options,
+            role="reference" if keys is None else "watermarked",
+        )
+        self._record_original_key_scores(texts, [keys])
+        return texts[0]
+
+    def generate_batch(self, prompts, keys, options):
+        parent = super().generate_batch
+        texts = self._generate_texts(
+            lambda opts: parent(prompts, keys, opts),
+            options,
+            role="reference" if all(key is None for key in keys) else "watermarked",
+        )
+        self._record_original_key_scores(texts, keys)
+        return texts
+
+    def score(self, text, keys):
+        with self.runtime.stage("synthid.detector_scoring"):
+            score, weighted = self._scores(text, keys)
+        self.runtime.metadata.emit("synthid", "detector_scores", {"weighted_mean_score": weighted})
+        return score
+
+    def _scores(self, text, keys):
+        summary = {}
+        token_ids = self.language_model.encode(text, add_special_tokens=False)
+        settings = {
+            "ngram_length": self.ngram_length,
+            "context_history_size": self.context_history_size,
+            "eos_token_id": self.language_model.eos_token_id,
+        }
+        score = mean_score(token_ids, keys, self._table(), **settings, summary=summary)
+        return score, weighted_mean_score(**summary)
+
+    def score_batch(self, texts, keys):
+        scores = []
+        for index, (text, row_keys) in enumerate(zip(texts, keys, strict=True)):
+            with self.runtime.metadata.scope(batch_index=index):
+                scores.append(self.score(text, row_keys))
+        return scores
