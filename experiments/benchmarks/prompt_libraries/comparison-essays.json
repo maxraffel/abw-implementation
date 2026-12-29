@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "id": "sports_econ",
+      "targets": ["economics", "sports"],
+      "prompt": "Write an approximately 300-word essay combining sports and economics. Analyze how professional sports teams influence local economies, including employment, stadium investment, and consumer spending. Develop both the sports and economics perspectives throughout the essay."
+    },
+    {
+      "id": "art_software",
+      "targets": ["art", "software"],
+      "prompt": "Write an approximately 300-word essay combining art and software. Analyze how software has transformed artistic creation, including digital painting, generative art, and creative tools. Develop both the art and software perspectives throughout the essay."
+    },
+    {
+      "id": "medicine_software",
+      "targets": ["medicine", "software"],
+      "prompt": "Write an approximately 300-word essay combining medicine and software. Analyze how software has transformed medical practice, including clinical decision support, electronic health records, and diagnostic tools. Develop both the medicine and software perspectives throughout the essay."
+    }
+  ],
+  "source": {
+    "reference_run": "synthid_table2_essays_batch8_hour_l4_20261223",
+    "adaptation": "Exact prompt wording and target labels from the 384-pair SynthID reference run."
+  }
+}

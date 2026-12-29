@@ -20,6 +20,14 @@ def chunks(values, size):
         yield values[start : start + size]
 
 
+def independent_batches(point, cases):
+    boundaries = sorted({0, point["calibration_repeats"], point["repeats"]})
+    for lower, upper in zip(boundaries, boundaries[1:]):
+        for start in range(lower, upper, point["generation_batch_size"]):
+            for case in cases:
+                yield range(start, min(start + point["generation_batch_size"], upper)), case
+
+
 def add_response(
     writer,
     runtime,
@@ -114,10 +122,12 @@ def record_detection(writer, result, diagnostics, index=0):
 
 
 def detect_group(
-    writer, runtime, scheme, responses, policies, keys, sources, batch_limit
+    writer, runtime, scheme, responses, policies, keys, sources, batch_limit, *, independent=False
 ):
+    from .independent import detect_batch
+
     for source in ["watermarked", *sources]:
-        for policy, key in keys.items():
+        for policy in dict.fromkeys(policy for trial in policies for policy in policies[trial]):
             fields = {"policy": policy, "baseline_source": source}
             candidates = [
                 (trial, trial_responses[source])
@@ -132,6 +142,7 @@ def detect_group(
                     ):
                         with writer.capture() as diagnostics:
                             with writer.timing("detect", synchronize=runtime.sync):
+                                key = keys[trial][policy] if independent else keys[policy]
                                 result = scheme.detect(key, text)
                         record_detection(writer, result, diagnostics)
                     continue
@@ -143,7 +154,10 @@ def detect_group(
                         writer.scope(trial_ids=trial_ids, batch_size=len(group), **fields),
                         writer.timing("detect_batch", synchronize=runtime.sync),
                     ):
-                        results = list(scheme.detect_batch(key, texts))
+                        results = list(
+                            detect_batch(scheme, [keys[trial][policy] for trial in trial_ids], texts, writer)
+                            if independent else scheme.detect_batch(keys[policy], texts)
+                        )
                         if len(results) != len(texts):
                             raise ValueError("Detection batch did not return one result per response")
                 for index, ((trial, (_, response_id)), result) in enumerate(zip(group, results, strict=True)):
@@ -152,14 +166,16 @@ def detect_group(
 
 
 def run_group(
-    writer, runtime, scheme, point, options, group, keys_for, *, repeat
+    writer, runtime, scheme, point, options, group, keys_for, *, repeat, repeats=None, seen_masters=None
 ):
     from attribute_based_watermarking import AttributePolicy
 
     sources = point["baseline_sources"]
     trials = [trial for trial, _, _ in group]
     policies = {trial: keys_for[case["id"]] for trial, case, _ in group}
+    independent = point["independent_keys"]
     for trial, case, (effective, tokens) in group:
+        row_repeat = repeats[trial] if repeats is not None else repeat
         writer.record(
             "trial",
             trial_id=trial,
@@ -169,22 +185,35 @@ def run_group(
             input_ids=tokens,
             targets=case["targets"],
             policies=list(policies[trial]),
-            key_group_id=trials[0],
-            repeat=repeat,
+            key_group_id=trial if independent else trials[0],
+            repeat=row_repeat,
+            split=("warmup" if row_repeat < 0 else "calibration"
+                   if row_repeat < point["calibration_repeats"] else "evaluation"),
             views=point.get("views", []),
         )
     responses = {trial: {} for trial in trials}
     keys = {}
     with writer.scope(trial_ids=trials, key_group_id=trials[0]), writer.timing("trial_group"):
         with writer.timing("keygen", synchronize=runtime.sync):
-            master = scheme.keygen()
+            master = {trial: scheme.keygen() for trial in trials} if independent else scheme.keygen()
+        if independent:
+            materials = {repr(key.material) for key in master.values()}
+            if len(materials) != len(trials) or (seen_masters is not None and materials & seen_masters):
+                raise ValueError("Independent rows must have distinct master keys")
+            if seen_masters is not None:
+                seen_masters.update(materials)
+            writer.record("key_independence", new_distinct_masters=len(materials),
+                          total_distinct_masters=len(seen_masters) if seen_masters is not None else len(materials))
         for policy in dict.fromkeys(
             policy for trial in trials for policy in policies[trial]
         ):
             with writer.timing("issue", synchronize=runtime.sync, policy=policy):
-                keys[policy] = scheme.issue(
-                    master, AttributePolicy.require(*((policy,) if policy else ()))
-                )
+                requirement = AttributePolicy.require(*((policy,) if policy else ()))
+                if independent:
+                    for trial in trials:
+                        keys.setdefault(trial, {})[policy] = scheme.issue(master[trial], requirement)
+                else:
+                    keys[policy] = scheme.issue(master, requirement)
         generate_marked(
             writer, runtime, scheme, point, options, group, responses, master
         )
@@ -219,6 +248,7 @@ def run_group(
         detect_group(
             writer, runtime, scheme, responses, policies, keys, sources,
             point["detection_batch_size"],
+            independent=independent,
         )
         if not point["diagnostics_before_detection"]:
             record_diagnostics(writer, runtime, point, responses, group)
@@ -229,6 +259,8 @@ def run_group(
 def generate_marked(
     writer, runtime, scheme, point, options, group, responses, master
 ):
+    from .independent import generate_batch
+
     for batch in chunks(group, point["generation_batch_size"]):
         ids = [trial for trial, _, _ in batch]
         prompts = [rendered[0] for _, _, rendered in batch]
@@ -239,10 +271,14 @@ def generate_marked(
                         writer.scope(trial_id=ids[0]),
                         writer.timing("generate", synchronize=runtime.sync),
                     ):
-                        generated = [scheme.generate(master, prompts[0], options=options)]
+                        row_master = master[ids[0]] if point["independent_keys"] else master
+                        generated = [scheme.generate(row_master, prompts[0], options=options)]
                 else:
                     with writer.timing("generate_batch", synchronize=runtime.sync):
-                        generated = list(scheme.generate_batch(master, prompts, options=options))
+                        generated = list(
+                            generate_batch(scheme, [master[trial] for trial in ids], prompts, options, writer)
+                            if point["independent_keys"] else scheme.generate_batch(master, prompts, options=options)
+                        )
                         if len(generated) != len(ids):
                             raise ValueError("Generation batch did not return one result per prompt")
             for index, (trial, output) in enumerate(zip(ids, generated, strict=True)):
@@ -253,11 +289,11 @@ def generate_marked(
                     )
                     for event in diagnostics:
                         if (
-                            event.get("namespace") == "synthid"
+                            event.get("namespace") == point["family"]
                             and event.get("name") == "original_key_score"
                             and event.get("batch_index", 0) == index
                         ):
-                            writer.emit("synthid", "original_key_detection", event["payload"], response_id=response_id)
+                            writer.emit(point["family"], "original_key_detection", event["payload"], response_id=response_id)
                 responses[trial]["watermarked"] = (output.text, response_id)
 
 
@@ -460,6 +496,29 @@ def collect(plan, output, *, runtime_factory=None, checkpoint=None, retry_from=N
                                 writer, runtime, scheme, point, options, batch,
                                 policies, repeat=-1 - index,
                             )
+                if point["independent_keys"]:
+                    seen_masters = set()
+                    frozen = False
+                    for batch_index, (repeats, case) in enumerate(independent_batches(point, cases)):
+                        if point["calibration_repeats"] and repeats.start >= point["calibration_repeats"] and not frozen:
+                            from .comparison import calibration
+                            thresholds = calibration(writer.manifest, read_experiment(writer.directory)[1],
+                                                     point["family"], point["point_id"])
+                            writer.record("calibration", thresholds=thresholds)
+                            frozen = True
+                        work = [(trial_id(point, rep, case), case, runtime.prompt(case["prompt"])) for rep in repeats]
+                        runtime.set_seed(plan["seed"] + batch_index)
+                        if all(trial in finished for trial, _, _ in work):
+                            continue
+                        run_group(
+                            writer, runtime, scheme, point, options, work, policies,
+                            repeat=repeats.start,
+                            repeats={trial: rep for (trial, _, _), rep in zip(work, repeats, strict=True)},
+                            seen_masters=seen_masters,
+                        )
+                        if checkpoint is not None:
+                            checkpoint(writer)
+                    continue
                 for repeat in range(point["repeats"]):
                     runtime.set_seed(plan["seed"] + repeat)
                     for group in groups:
@@ -503,7 +562,7 @@ def parser():
     cli.add_argument(
         "--experiment", choices=("all", "matrix", "fpr", "tpr", "timing"), default="all"
     )
-    cli.add_argument("--scheme", choices=("all", "prc", "synthid"), default="all")
+    cli.add_argument("--scheme", choices=("all", "prc", "synthid", "greenlist"), default="all")
     cli.add_argument(
         "--cases", type=int, help="Cap prompt cases per condition in library order"
     )
@@ -512,13 +571,15 @@ def parser():
     cli.add_argument("--model-revision")
     cli.add_argument("--classifier", choices=("bge", "keyword"))
     cli.add_argument("--classifier-revision")
+    cli.add_argument("--classifier-device", choices=("cpu", "cuda"))
+    cli.add_argument("--stream-weights", action="store_true", help="Load weights directly onto the target device")
     cli.add_argument("--cutoff", type=float, help="Attribute classifier score cutoff")
     cli.add_argument(
         "--policy-source", choices=("all_labels", "open", "assigned_topic", "bge_prompt_top1"),
         help="Policies evaluated for each case, separately from batching and key grouping",
     )
     cli.add_argument("--device", default="cuda")
-    cli.add_argument("--dtype", choices=("fp16", "bf16", "fp32"), default="fp16")
+    cli.add_argument("--dtype", choices=("fp16", "bf16", "fp32"))
     cli.add_argument(
         "--seed", type=int, help="Seed model sampling. Watermark keys use system randomness"
     )
@@ -534,6 +595,7 @@ def parser():
         "classifier-cache-size": "Cached classifier responses; zero disables reuse",
         "prc-recovery-cache-size": "Cached recoveries per PRC condition; zero disables reuse",
         "warmup-cases": "Cases per warmup round, using the configured batches and key groups",
+        "calibration-repeats": "First repetitions per prompt reserved for calibration",
     }.items():
         cli.add_argument(f"--{name}", type=int, help=description)
     cli.add_argument("--key-group-size", help="Trials sharing one key; a positive integer or all")
@@ -550,10 +612,15 @@ def parser():
         "text-quality": "Record generation-model token loss for published responses",
         "original-key-diagnostic": "Record SynthID scores under the original generation key",
         "share-synthid-paper-samples": "Reuse same-budget samples across SynthID paper views",
+        "independent-keys": "Use a fresh master per row while batching generation across rows",
     }.items():
         cli.add_argument(f"--{name}", action=argparse.BooleanOptionalAction, default=None, help=description)
     cli.add_argument("--synthid-depth", type=int)
     cli.add_argument("--synthid-threshold", type=float)
+    cli.add_argument("--greenlist-gamma", type=float)
+    cli.add_argument("--greenlist-delta", type=float)
+    cli.add_argument("--greenlist-seeding", choices=("selfhash", "lefthash"))
+    cli.add_argument("--greenlist-threshold", type=float)
     cli.add_argument(
         "--prc-start-token-id", type=int,
         help="Explicit PRC context start token for tokenizers without a BOS token",

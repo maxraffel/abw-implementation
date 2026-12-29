@@ -63,14 +63,15 @@ def worker(config_path):
             def run(command):
                 subprocess.run(command, cwd=checkout, env=env, stdout=log,
                                stderr=subprocess.STDOUT, check=True)
-            run([sys.executable, "-c", "import torch; assert torch.cuda.is_available() and 'L4' in torch.cuda.get_device_name(), 'NVIDIA L4 required'"])
+            gpu = config.get("gpu", "L4")
+            run([sys.executable, "-c", f"import torch; assert torch.cuda.is_available() and {gpu!r} in torch.cuda.get_device_name(), 'NVIDIA {gpu} required'"])
             # A custom export root must already exist (e.g. mounted Drive).
             if config["persistent_exports"] and not exports.parent.is_dir():
                 raise ValueError("Persistent export root is not mounted or does not exist")
             exports.mkdir(parents=True, exist_ok=False, mode=0o700)
             if config["setup"]:
                 run(["bash", str(base / "setup.sh")])
-            run([sys.executable, "-m", "pip", "install", ".[models]"])
+            run([sys.executable, "-m", "pip", "install", ".[greenlist]", "accelerate>=0.34"])
             from_args = config["run_args"]
             # Let the existing plan parser decide which native dependencies are needed.
             plan_code = ("from experiments.benchmarks.run import parser; "
@@ -86,6 +87,7 @@ def worker(config_path):
             result["stage"] = "benchmark"
             run([sys.executable, "-u", "-m", "experiments.benchmarks.colab",
                  "--output", str(base / "raw"), "--exports", str(exports),
+                 "--gpu", gpu,
                  "--source-archive", str(source),
                  "--checkpoint-seconds", str(config["checkpoint_seconds"]), "--", *from_args])
             result["exit_code"] = 0
@@ -257,6 +259,7 @@ def start(args, cli):
         (output / name).mkdir(mode=0o700)
     snapshot(output / "source.tar.gz")
     config = dict(session=args.session or identifier, remote=remote,
+                  gpu=args.gpu,
                   exports=(args.exports.rstrip("/") + "/" + identifier if args.exports else remote + "/exports"),
                   persistent_exports=bool(args.exports), setup=bool(args.setup_script),
                   run_args=run_args, checkpoint_seconds=args.checkpoint_seconds,
@@ -267,7 +270,7 @@ def start(args, cli):
     save(output / "supervisor.json", config)
     supervisor = Supervisor(output)
     if not args.session:
-        supervisor.cli("new", "--gpu", "L4")
+        supervisor.cli("new", "--gpu", args.gpu)
     supervisor.execute(f"from pathlib import Path; Path({remote!r}).mkdir(mode=0o700)")
     for local, name in ((output / "source.tar.gz", "source.tar.gz"),
                         (Path(__file__), "supervise.py"),
@@ -298,9 +301,10 @@ def main():
         return 0
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
-    launch = commands.add_parser("start", help="Prepare, launch, and collect one L4 benchmark")
+    launch = commands.add_parser("start", help="Prepare, launch, and collect one GPU benchmark")
     launch.add_argument("--output", type=Path, required=True, help="New local collection directory")
     launch.add_argument("--session", help="Reuse an existing session; never stop it automatically")
+    launch.add_argument("--gpu", choices=("L4", "T4"), default="L4")
     launch.add_argument("--exports", help="Existing persistent directory on the VM (e.g. mounted Drive)")
     launch.add_argument("--setup-script", type=Path, help="Optional remote bash setup before dependency installation")
     launch.add_argument("--checkpoint-seconds", type=float, default=120)

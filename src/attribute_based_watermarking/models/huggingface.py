@@ -20,11 +20,13 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         device: str | None = None,
         dtype: str | None = None,
         revision: str | None = None,
+        device_map: Any | None = None,
     ) -> None:
         self.model_id = model_id
         self.requested_device = device
         self.dtype = dtype
         self.revision = revision
+        self.device_map = device_map
         self._model = None
         self._tokenizer = None
         self._device = None
@@ -36,6 +38,7 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
             "revision": self.revision,
             "device": self.requested_device,
             "dtype": self.dtype,
+            **({"device_map": self.device_map} if self.device_map is not None else {}),
         }
 
     def _load(self) -> None:
@@ -64,13 +67,12 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
             if torch_dtype is None:
                 raise ValueError(f"unsupported dtype: {self.dtype}")
         self._load_tokenizer()
-        self._model = (
-            AutoModelForCausalLM.from_pretrained(
-                self.model_id, torch_dtype=torch_dtype, revision=self.revision
-            )
-            .eval()
-            .to(device)
-        )
+        self._model = AutoModelForCausalLM.from_pretrained(
+            self.model_id, torch_dtype=torch_dtype, revision=self.revision,
+            **({"device_map": self.device_map} if self.device_map is not None else {}),
+        ).eval()
+        if self.device_map is None:
+            self._model = self._model.to(device)
         self._device = torch.device(device)
 
     @property
@@ -181,12 +183,14 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         options: GenerationOptions,
         *,
         watermarking_config: Any | None = None,
+        logits_processor: Any | None = None,
     ) -> list[str]:
         if not prompts:
             return []
         if len(prompts) == 1:
             return [self.generate(
-                prompts[0], options, watermarking_config=watermarking_config
+                prompts[0], options, watermarking_config=watermarking_config,
+                logits_processor=logits_processor,
             )]
         tokenizer = self.tokenizer
         if tokenizer.pad_token_id is None:
@@ -200,7 +204,7 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         finally:
             tokenizer.padding_side = padding_side
         prompt_width = int(encoded["input_ids"].shape[1])
-        output = self._generate_ids(encoded, options, watermarking_config)
+        output = self._generate_ids(encoded, options, watermarking_config, logits_processor)
         return [self.decode(row[prompt_width:].tolist()) for row in output]
 
     def decode(self, token_ids: Sequence[int]) -> str:

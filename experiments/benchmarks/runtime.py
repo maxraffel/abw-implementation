@@ -13,15 +13,15 @@ from attribute_based_watermarking.attributes import (
     AttributeExtractor,
 )
 from attribute_based_watermarking.models import HuggingFaceLanguageModel
-from attribute_based_watermarking.prc.retokenization import (
-    ExactPrefixRetokenizationDefense,
-)
+from .publication import LiteralPrefixPublication
 
 from .adapters import (
     RecordedBGEClassifier,
     RecordedKeywordClassifier,
     RecordedPRCChannel,
     RecordedSynthIDBackend,
+    RecordedGreenlistWatermark,
+    RecordedPRCWatermark,
 )
 
 
@@ -73,6 +73,7 @@ class BenchmarkRuntime:
             revision=model_revision,
             dtype=plan["dtype"],
             device=plan["device"],
+            device_map={"": plan["device"]} if plan["stream_weights"] else None,
         )
         if plan["classifier"] == "bge":
             revision = model_info(
@@ -81,7 +82,7 @@ class BenchmarkRuntime:
             if not revision:
                 raise ValueError("Could not resolve an immutable revision for the BGE classifier")
             self.classifier = RecordedBGEClassifier(
-                revision=revision, device=plan["device"]
+                revision=revision, device=plan["classifier_device"] or plan["device"]
             )
         else:
             self.classifier = RecordedKeywordClassifier()
@@ -155,14 +156,14 @@ class BenchmarkRuntime:
             self.classifier.cache.popitem(last=False)
         if point["family"] == "prc":
             from attribute_based_watermarking.prc import (
-                PRCWatermark,
                 NativeLdpcPRC,
                 PRCWatermarkConfig,
             )
 
             return AttributeBasedWatermark(
                 attributes=self.attributes,
-                watermark=PRCWatermark(
+                watermark=RecordedPRCWatermark(
+                    self, point,
                     code=NativeLdpcPRC(point["code_length"]),
                     channel=RecordedPRCChannel(
                         self, options, point=point,
@@ -170,6 +171,17 @@ class BenchmarkRuntime:
                     ),
                     config=PRCWatermarkConfig(
                         burn_in_tokens=point["burn_in"], redundancy=point["redundancy"]
+                    ),
+                ),
+            )
+        if point["family"] == "greenlist":
+            from attribute_based_watermarking.greenlist import GreenlistWatermarkConfig
+            return AttributeBasedWatermark(
+                attributes=self.attributes,
+                watermark=RecordedGreenlistWatermark(
+                    self, point, config=GreenlistWatermarkConfig(
+                        gamma=point["greenlist_gamma"], delta=point["greenlist_delta"],
+                        seeding_scheme=point["greenlist_seeding"], z_threshold=point["greenlist_threshold"],
                     ),
                 ),
             )
@@ -271,7 +283,7 @@ class BenchmarkRuntime:
         texts = []
         for index, raw in enumerate(raw_texts):
             with self.stage("publication"):
-                result = ExactPrefixRetokenizationDefense().stabilize_prefix(
+                result = LiteralPrefixPublication().stabilize_prefix(
                     self.model,
                     self.token_ids(raw),
                     options.max_new_tokens,

@@ -84,6 +84,7 @@ def synthid_plan(plan):
 
 
 SUITES = (
+    "comparison",
     "paper",
     "generic",
     "construction-topics",
@@ -106,14 +107,15 @@ EXECUTION_FIELDS = (
     "share_samples_across_views", "record_agreement", "diagnostics_before_detection",
     "text_quality", "original_key_diagnostic", "warmup", "warmup_cases",
     "generation_implementation", "required_watermarked_tokens",
+    "independent_keys", "calibration_repeats",
 )
 
 
 def resolve(args):
     suite = args.suite
-    families = ["prc", "synthid"] if args.scheme == "all" else [args.scheme]
+    families = ["greenlist", "synthid", "prc"] if args.scheme == "all" else [args.scheme]
     if suite.startswith("synthid-"):
-        if args.scheme == "prc":
+        if args.scheme not in ("all", "synthid"):
             raise ValueError(f"{suite} requires SynthID")
         families = ["synthid"]
     if args.share_synthid_paper_samples is not None and (suite != "paper" or "synthid" not in families):
@@ -122,6 +124,7 @@ def resolve(args):
     if start_token_id is not None and (start_token_id < 0 or "prc" not in families):
         raise ValueError("--prc-start-token-id requires a PRC condition and a non-negative token ID")
     default_library = {
+        "comparison": "comparison-essays",
         "synthid-study": "synthid-essays",
         "synthid-throughput": "synthid-essays",
         "synthid-minimum": "construction-topics-100",
@@ -142,6 +145,8 @@ def resolve(args):
         "classifier_revision": None,
         "cutoff": 0.001,
         "policy_source": "all_labels",
+        "classifier_device": None,
+        "stream_weights": False,
     }
     default_point = {
         "code_length": 100,
@@ -173,8 +178,39 @@ def resolve(args):
         "original_key_diagnostic": False,
         "warmup": 1,
         "warmup_cases": 1,
+        "independent_keys": False,
+        "calibration_repeats": 0,
+        "greenlist_gamma": 0.25,
+        "greenlist_delta": 2.0,
+        "greenlist_seeding": "selfhash",
+        "greenlist_threshold": 4.0,
     }
-    if suite == "paper":
+    if suite == "comparison":
+        defaults.update(
+            model="Qwen/Qwen2.5-7B-Instruct",
+            model_revision="a09a35458c702b33eeacc393d103063234e8bc28",
+            classifier_revision=BGE_REVISION,
+            seed=2026122303,
+        )
+        points = [
+            {
+                "family": family, "point_id": "comparison-400", "experiment": "matrix",
+                "cases": cases, "token_budget": 400, "min_new_tokens": 400,
+                "code_length": 100, "redundancy": 3, "burn_in": 100,
+                "depth": 23, "threshold": 0.52, "top_k": 40,
+                "repeats": 128, "calibration_repeats": 32,
+                "publish_exact": True, "raw_margin": 64, "raw_min_new_tokens": 464,
+                "baseline_sources": ["generation_baseline"],
+                "generation_batch_size": 8, "baseline_batch_size": 8,
+                "detection_batch_size": 8, "key_group_size": 1,
+                "independent_keys": True, "original_key_diagnostic": True,
+                "classifier_cache_size": 256, "prc_recovery_cache_size": 256,
+                "warmup": 0,
+                **({"prc_start_token_id": 151645} if family == "prc" else {}),
+            }
+            for family in families
+        ]
+    elif suite == "paper":
         paper = experiment_plan(args.experiment, args.repeats, cases=cases)
         points = []
         for family in families:
@@ -212,11 +248,11 @@ def resolve(args):
                 "token_budget": 110,
                 "burn_in": 10,
                 "min_new_tokens": 0,
-                "publish_exact": {"prc": True, "synthid": False}[family],
-                "raw_margin": {"prc": 64, "synthid": 0}[family],
-                "raw_min_new_tokens": {"prc": 174, "synthid": 0}[family],
+                "publish_exact": family == "prc",
+                "raw_margin": 64 if family == "prc" else 0,
+                "raw_min_new_tokens": 174 if family == "prc" else 0,
                 "baseline_sources": ["generation_baseline"]
-                if family == "synthid"
+                if family != "prc"
                 else ["independent"],
             }
             for family in families
@@ -356,6 +392,8 @@ def resolve(args):
         "cutoff",
         "policy_source",
         "seed",
+        "classifier_device",
+        "stream_weights",
     ):
         value = getattr(args, field, None)
         if value is not None:
@@ -381,7 +419,7 @@ def resolve(args):
             if args.share_synthid_paper_samples is not None:
                 point["share_samples_across_views"] = args.share_synthid_paper_samples
         point["generation_implementation"] = {
-            "prc": "scalar_loop", "synthid": "model_batch",
+            "prc": "scalar_loop", "synthid": "model_batch", "greenlist": "model_batch",
         }[point["family"]]
         point["required_watermarked_tokens"] = (
             point["burn_in"] + point["code_length"] * point["redundancy"]
@@ -410,7 +448,7 @@ def resolve(args):
             point["prc_start_token_id"] = start_token_id
         if library.get("generator") == "vocabulary-essays":
             required_tokens = point["burn_in"] + point["code_length"] * point["redundancy"]
-            if point["family"] == "synthid":
+            if point["family"] != "prc":
                 required_tokens = point["token_budget"] or max(
                     args.min_new_tokens if args.min_new_tokens is not None
                     else max(p.get("min_new_tokens", 0) for p in points),
@@ -423,10 +461,25 @@ def resolve(args):
             point["cases"] = point["cases"][: args.cases]
         if args.repeats is not None:
             point["repeats"] = args.repeats
+            if args.calibration_repeats is None:
+                point["calibration_repeats"] = min(point["calibration_repeats"], args.repeats)
         if args.synthid_depth is not None:
             point["depth"] = args.synthid_depth
         if args.synthid_threshold is not None:
             point["threshold"] = args.synthid_threshold
+        for field in ("greenlist_gamma", "greenlist_delta", "greenlist_seeding", "greenlist_threshold"):
+            if (value := getattr(args, field, None)) is not None:
+                point[field] = value
+        if point["family"] == "greenlist":
+            from attribute_based_watermarking.greenlist import GreenlistWatermarkConfig
+            GreenlistWatermarkConfig(
+                gamma=point["greenlist_gamma"], delta=point["greenlist_delta"],
+                seeding_scheme=point["greenlist_seeding"], z_threshold=point["greenlist_threshold"],
+            )
+        if point["independent_keys"] and point["key_group_size"] != 1:
+            raise ValueError("Independent-key batches require key_group_size=1")
+        if not 0 <= point["calibration_repeats"] <= point["repeats"]:
+            raise ValueError("calibration_repeats must be between zero and repeats")
         if "point_id" not in point:
             point["point_id"] = (
                 f"{point['experiment']}-n{point['code_length']}-r{point['redundancy']}"
@@ -456,7 +509,7 @@ def resolve(args):
         "prompt_library": library,
         "points": resolved,
         "device": args.device,
-        "dtype": args.dtype,
+        "dtype": args.dtype or ("bf16" if suite == "comparison" else "fp16"),
         "detailed_timing": args.detailed_timing,
     }
 

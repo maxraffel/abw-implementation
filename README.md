@@ -233,6 +233,45 @@ tokenizer library versions. Detection can run offline without model weights.
 
 ## Benchmarks
 
+Greenlist is available through `--scheme greenlist` and included in `--scheme all`.
+Its benchmark adapter batches distinct KGW keys per row and applies the authors'
+logits processor before temperature and sampling filters.
+
+The `comparison` suite reproduces the protocol of the last large SynthID essay
+run: pinned Qwen2.5-7B and BGE checkpoints, the same three combined-topic prompts,
+128 fresh independent-key pairs per prompt and scheme, 400 published tokens,
+top-k 40, top-p 0.95, and temperature 1. Baselines, SynthID, and Greenlist use
+464-token raw draws; PRC emits its fixed 400-token burn-in and codeword directly.
+SynthID depth
+is 23; Greenlist defaults to SelfHash, gamma 0.25, delta 2, and z > 4; PRC uses
+a 100-token burn-in and a 100-bit code repeated three times. The PRC context
+start is explicitly Qwen's token 151645. Every pair is scored under the five
+singleton policies and the unconstrained policy. Generation baselines serve as
+paired unwatermarked controls. Original embedding-key diagnostics are retained.
+
+The first 32 repetitions per prompt are calibration; the remaining 96 are
+held out. Thresholds are recorded before evaluation generation starts. Selection
+uses calibration intended-policy detections against equally weighted non-target
+and unwatermarked attribute decisions. PRC retains its native boolean decision.
+The comparison exporter includes both fixed-cutoff full-cohort results and
+calibration-selected held-out results, without fitting thresholds to held-out data.
+
+```sh
+python -m experiments.benchmarks.run plan --suite comparison --scheme all
+python -m experiments.benchmarks.comparison runs/comparison/raw --output reports/comparison
+```
+
+Comparison defaults are BF16 and batches of eight, matching the historical L4
+run. For T4, explicitly use `--dtype fp16 --stream-weights --classifier-device cpu`
+and batch limits that pass a memory pilot, for example
+`--generation-batch-size 1 --baseline-batch-size 1 --detection-batch-size 1`.
+`--stream-weights` uses Accelerate to load weights directly onto the selected
+device without first materializing a full CPU model. These hardware, precision,
+classifier placement, and batch changes are recorded and should be distinguished
+from the historical L4 run. The Colab launcher and supervisor accept `--gpu T4`;
+their default remains L4. The three repeated prompts are a controlled comparison,
+not evidence of performance across a broad prompt distribution.
+
 Use `plan` to inspect resolved settings and trial IDs without loading a model,
 `run` to collect a raw bundle, and `analyze` to build tables from saved data.
 The CLI lists presets and options with `--help`.

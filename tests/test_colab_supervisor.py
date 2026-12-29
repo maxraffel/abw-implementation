@@ -230,7 +230,7 @@ class ColabSupervisorTests(unittest.TestCase):
         self.assertTrue(self.supervisor.state["runtime_stopped"])
 
     def test_start_allocates_l4_and_launches_only_one_detached_worker(self):
-        args = argparse.Namespace(output=self.root / "new", session=None, exports=None,
+        args = argparse.Namespace(output=self.root / "new", session=None, exports=None, gpu="L4",
                                   setup_script=None, run_args=["--", "--scheme", "synthid"],
                                   checkpoint_seconds=120, poll_seconds=120, keep=False)
         with patch.object(Supervisor, "cli", return_value="") as cli:

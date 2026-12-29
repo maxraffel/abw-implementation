@@ -1,4 +1,4 @@
-"""Run the collection CLI on a Colab L4 and export its raw artifacts."""
+"""Run the collection CLI on a selected Colab GPU and export raw artifacts."""
 
 import argparse
 import importlib.util
@@ -23,6 +23,7 @@ def main():
         "--source-archive", type=Path, help="Source archive whose checksum identifies the executed code"
     )
     cli.add_argument("--checkpoint-seconds", type=float, default=120.0)
+    cli.add_argument("--gpu", choices=("L4", "T4"), default="L4")
     cli.add_argument(
         "run_args",
         nargs=argparse.REMAINDER,
@@ -31,8 +32,8 @@ def main():
     args = cli.parse_args()
     import torch
 
-    if not torch.cuda.is_available() or "L4" not in torch.cuda.get_device_name():
-        cli.error("This launcher requires an NVIDIA L4 runtime")
+    if not torch.cuda.is_available() or args.gpu not in torch.cuda.get_device_name():
+        cli.error(f"This launcher requires an NVIDIA {args.gpu} runtime")
     root = Path(__file__).resolve().parents[2]
     run_args = args.run_args
     if run_args[:1] == ["--"]:
@@ -67,7 +68,7 @@ def main():
     ):
         cli.error("PRC requires prc_native in this environment. Install ./native/prc before launching.")
     print(
-        f"L4 benchmark suite {plan['suite']} with {len(plan['points'])} conditions",
+        f"{args.gpu} benchmark suite {plan['suite']} with {len(plan['points'])} conditions",
         flush=True,
     )
     result = subprocess.run(
