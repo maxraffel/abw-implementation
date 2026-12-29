@@ -102,7 +102,7 @@ class BalancedPartitionChannel(BitChannel):
             return self.start_token_id
         return self.language_model.bos_token_id
 
-    def generate_reference(self, prompt: str, options: GenerationOptions) -> str:
+    def generate_baseline(self, prompt: str, options: GenerationOptions) -> str:
         return self.language_model.generate(prompt, options)
 
     def embed(

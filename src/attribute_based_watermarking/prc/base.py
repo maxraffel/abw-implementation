@@ -33,7 +33,7 @@ class BitChannel(Configurable):
     """Embed and recover an ordered noisy bit stream in generated text."""
 
     @abstractmethod
-    def generate_reference(
+    def generate_baseline(
         self, prompt: str, options: GenerationOptions
     ) -> str:
         pass

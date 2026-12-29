@@ -21,7 +21,7 @@ class WatermarkTests(unittest.TestCase):
                 self.assertIsInstance(key, bytes)
                 self.assertEqual(len(key), 32)
                 with patch.object(scheme.attributes, "extract", side_effect=AssertionError("classified")):
-                    with patch.object(watermark, "generate_reference", side_effect=AssertionError("reference")):
+                    with patch.object(watermark, "generate_baseline", side_effect=AssertionError("baseline")):
                         output = watermark.generate(key, "medicine")
                         self.assertTrue(watermark.detect(key, output.text).detected)
                         self.assertFalse(watermark.detect(watermark.keygen(), output.text).detected)

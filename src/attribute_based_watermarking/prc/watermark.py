@@ -47,8 +47,8 @@ class PRCWatermark(Watermark):
     def required_output_tokens(self) -> int:
         return self.config.burn_in_tokens + self.code.code_length * self.config.redundancy
 
-    def generate_reference(self, prompt: str, *, options=GenerationOptions()) -> str:
-        return self.channel.generate_reference(
+    def generate_baseline(self, prompt: str, *, options=GenerationOptions()) -> str:
+        return self.channel.generate_baseline(
             prompt, replace(options, max_new_tokens=self.required_output_tokens)
         )
 

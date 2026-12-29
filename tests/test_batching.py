@@ -113,7 +113,7 @@ class BatchContractTests(unittest.TestCase):
         prompts = ["medicine", "sports"]
         with (
             patch.object(backend, "generate_batch", return_value=["medicine"]),
-            self.assertRaisesRegex(ValueError, "one reference per prompt"),
+            self.assertRaisesRegex(ValueError, "one baseline per prompt"),
         ):
             scheme.generate_batch(master, prompts)
         with (

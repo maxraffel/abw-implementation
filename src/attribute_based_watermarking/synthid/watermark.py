@@ -43,7 +43,7 @@ class SynthIDWatermark(Watermark):
             raise ValueError("SynthID backend returned a non-finite score")
         return DetectionResult(detected=score >= self.config.detection_threshold, score=score)
 
-    def generate_reference(self, prompt: str, *, options=GenerationOptions()) -> str:
+    def generate_baseline(self, prompt: str, *, options=GenerationOptions()) -> str:
         return self.backend.generate(prompt, None, options)
 
     def generate(self, key: bytes, prompt: str, *, options=GenerationOptions()) -> GeneratedText:
@@ -52,12 +52,12 @@ class SynthIDWatermark(Watermark):
     def detect(self, key: bytes, text: str) -> DetectionResult:
         return self._result(self.backend.score(text, self._keys(key)))
 
-    def generate_reference_batch(self, prompts, *, options=GenerationOptions()):
+    def generate_baseline_batch(self, prompts, *, options=GenerationOptions()):
         if not prompts:
             return []
         texts = self.backend.generate_batch(prompts, [None] * len(prompts), options)
         if len(texts) != len(prompts):
-            raise ValueError("SynthID backend must return one reference per prompt")
+            raise ValueError("SynthID backend must return one baseline per prompt")
         return texts
 
     def generate_batch(self, keys, prompts, *, options=GenerationOptions()):

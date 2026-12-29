@@ -6,21 +6,16 @@ import sys
 from math import isfinite
 from pathlib import Path
 
-from .bundle import read_bundle
+from .bundle import read_experiment
 
 
 def comparison_rows(directory):
-    manifest, events, _ = read_bundle(directory)
-    if manifest.get("parent_run_id"):
-        parent = Path(directory) / "parents" / manifest["parent_run_id"]
-        for row in comparison_rows(parent):
-            if row["trial_id"] in manifest["inherited_completed"]:
-                yield row
+    _, events, _ = read_experiment(directory)
     for event in events:
         if event["kind"] != "detection" or event.get("scheme") != "synthid":
             continue
         yield {
-            "run_id": manifest["run_id"],
+            "run_id": event["source_run_id"],
             **{field: event.get(field) for field in (
                 "scheme", "condition", "trial_id", "response_id", "policy", "baseline_source", "warmup",
             )},

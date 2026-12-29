@@ -38,7 +38,7 @@ class FakeChannel(BitChannel):
     def configuration(self):
         return {}
 
-    def generate_reference(self, prompt: str, options: GenerationOptions) -> str:
+    def generate_baseline(self, prompt: str, options: GenerationOptions) -> str:
         del options
         return prompt
 

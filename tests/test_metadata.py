@@ -114,7 +114,7 @@ class MetadataTests(unittest.TestCase):
     def test_original_key_diagnostic_uses_backend_inputs(self):
         recorder = MetadataRecorder()
         runtime = SimpleNamespace(metadata=recorder, model=Mock(), stage=recorder.timing)
-        backend = RecordedSynthIDBackend(runtime, {"original_key_diagnostic": True, "threshold": 0.52})
+        backend = RecordedSynthIDBackend(runtime, {"original_key_diagnostic": True, "threshold": 0.52, "publish_exact": False})
         keys = [[11], [22]]
         with (
             patch.object(TransformersSynthIDBackend, "generate_batch", return_value=["a", "b"]),

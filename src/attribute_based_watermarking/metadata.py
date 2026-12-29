@@ -32,7 +32,7 @@ class MetadataRecorder:
         self._stage = ContextVar("metadata_stage", default=None)
         self._captures = ContextVar("metadata_captures", default=())
         self.next_id = 1
-        self.extension_errors = 0
+        self.sink_error = None
         self.response_ids = set()
         self.terminal_written = False
 
@@ -51,12 +51,18 @@ class MetadataRecorder:
     def record(self, kind, **fields):
         if self.terminal_written:
             raise ValueError("The run has already ended")
+        if self.sink_error is not None:
+            raise self.sink_error
         event_id = self.next_id
         event = json.loads(encode_json({
             **self.context, **fields, "id": event_id, "kind": kind,
         }))
         if self._sink is not None:
-            self._sink(deepcopy(event))
+            try:
+                self._sink(deepcopy(event))
+            except BaseException as exc:
+                self.sink_error = exc
+                raise
         for capture in self._captures.get():
             capture.append(deepcopy(event))
         if kind == "response":
@@ -110,7 +116,6 @@ class MetadataRecorder:
                 raise ValueError("Invalid response ID")
             encode_json(payload)
         except (ValueError, TypeError, OverflowError, RecursionError):
-            self.extension_errors += 1
             self.record(
                 "logging_error",
                 namespace=namespace,
@@ -141,8 +146,8 @@ class MetadataRecorder:
             previous = self.current_stage
             self.current_stage = stage_id
             started = perf_counter_ns()
-            status = "ok"
-            error_type = None
+            status = "complete"
+            error_type = error_message = None
             try:
                 if synchronize is not None:
                     synchronize()
@@ -151,23 +156,30 @@ class MetadataRecorder:
                 if synchronize is not None:
                     synchronize()
             except BaseException as exc:
-                status = "error"
+                status = "failed" if isinstance(exc, Exception) else "interrupted"
                 error_type = type(exc).__name__
+                error_message = str(exc)
                 raise
             finally:
                 elapsed = perf_counter_ns() - started
                 self.current_stage = previous
-                self.record(
-                    "timing",
-                    stage=stage,
-                    stage_id=stage_id,
-                    parent_stage_id=previous,
-                    elapsed_ns=elapsed,
-                    status=status,
-                    error_type=error_type,
-                    method="cuda_synchronized" if synchronize is not None else "wall",
-                    **fields,
-                )
+                if self.sink_error is None:
+                    try:
+                        self.record(
+                            "timing",
+                            stage=stage,
+                            stage_id=stage_id,
+                            parent_stage_id=previous,
+                            elapsed_ns=elapsed,
+                            status=status,
+                            error_type=error_type,
+                            error_message=error_message,
+                            method="cuda_synchronized" if synchronize is not None else "wall",
+                            **fields,
+                        )
+                    except BaseException:
+                        if status == "complete":
+                            raise
 
 
 _DEFAULT = MetadataRecorder()

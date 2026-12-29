@@ -120,8 +120,8 @@ class AttributeBasedWatermark(
         options: GenerationOptions = GenerationOptions(),
     ) -> GeneratedText:
         key_material = unwrap_key(master_key, self.fingerprint, "master")
-        reference_text = self.watermark.generate_reference(prompt, options=options)
-        watermark_key = self.attributes.extract(key_material, reference_text)
+        baseline_text = self.watermark.generate_baseline(prompt, options=options)
+        watermark_key = self.attributes.extract(key_material, baseline_text)
         return self.watermark.generate(watermark_key, prompt, options=options)
 
     def detect(
@@ -141,11 +141,11 @@ class AttributeBasedWatermark(
         key_material = unwrap_key(master_key, self.fingerprint, "master")
         if not prompts:
             return []
-        reference_texts = self.watermark.generate_reference_batch(prompts, options=options)
-        if len(reference_texts) != len(prompts):
-            raise ValueError("watermark must return one reference per prompt")
+        baseline_texts = self.watermark.generate_baseline_batch(prompts, options=options)
+        if len(baseline_texts) != len(prompts):
+            raise ValueError("watermark must return one baseline per prompt")
         watermark_keys = []
-        for index, text in enumerate(reference_texts):
+        for index, text in enumerate(baseline_texts):
             with get_metadata().scope(batch_index=index):
                 watermark_keys.append(self.attributes.extract(key_material, text))
         return self.watermark.generate_batch(watermark_keys, prompts, options=options)

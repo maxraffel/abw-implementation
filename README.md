@@ -47,8 +47,8 @@ Shared types and main contracts are exported from `attribute_based_watermarking`
 The former `api.py` and `connector.py` imports have moved to the modules above.
 `AttributeBasedWatermarkScheme` is now `AttributeWatermarkBase`; `SchemeKey` is
 now `WatermarkKey`. Their serialized key fields are unchanged.
-Reference-generation methods are now `generate_reference` and
-`generate_reference_batch`; benchmark baseline field names remain unchanged.
+Baseline-generation methods are `generate_baseline` and
+`generate_baseline_batch`.
 
 ## Regular watermarks and attribute integration
 
@@ -56,7 +56,7 @@ Reference-generation methods are now `generate_reference` and
 Both accept one pseudorandom byte key in `generate(key, prompt)` and
 `detect(key, text)` and derive their internal keys themselves. Use `keygen()`
 to create a regular watermark key. Regular generation does not classify text
-or generate an attribute reference.
+or generate a baseline for attribute extraction.
 
 ```python
 from attribute_based_watermarking import AttributeBasedWatermark
@@ -71,7 +71,7 @@ scheme = AttributeBasedWatermark(attributes=attributes, watermark=watermark)
 ```
 
 `PRCWatermark(code=code, channel=channel)` connects through the same interface.
-The connector owns reference generation, attribute extraction, policy issuance,
+The connector owns baseline generation, attribute extraction, policy issuance,
 and constrained detection. It supplies the extractor's bytes directly to the
 regular watermark. Batch methods accept one byte key per input, allowing the
 connector to preserve SynthID's batched model calls.
@@ -107,6 +107,8 @@ attributes = AttributeExtractor(
 Pass the extractor as `attributes=` and the regular watermark as `watermark=`
 to `AttributeBasedWatermark`.
 The shared extractor handles key generation, policy issuance, and evaluation.
+The baseline is the initial unwatermarked generation classified to obtain the
+attributes used for watermarked generation.
 `extract(master_key, text)` and `constrained_extract(detection_key, text)` return
 only CPRF bytes. `GeneratedText` contains only `text`; `DetectionResult` contains
 only `detected` and `score`. Attribute vectors, labels, classifier scores, and
@@ -143,7 +145,7 @@ Persist the complete key envelope and `scheme.specification` so you can
 reconstruct compatible settings. Scheme fingerprints detect accidental
 configuration mismatches. Pin model and classifier revisions when you need
 reproducible weights and tokenizers. These schemes are experimental. Attribute
-drift between reference and generated text can affect detection.
+drift between baseline and watermarked text can affect detection.
 
 ### Metadata recording
 
@@ -233,12 +235,84 @@ python -m experiments.benchmarks.run plan --suite paper --scheme all \
   --prompt-library vocabulary-essays --experiment tpr
 ```
 
+### Explicit execution settings
+
+Every resolved condition in `plan` contains its execution settings. Suites supply
+presets in `experiments/benchmarks/suites.py`; individual conditions can override
+any execution setting. Shared views require matching execution/detector settings.
+The collector and adapters use those
+settings directly. Selecting `--scheme all` preserves each method's standalone
+protocol. The paper preset uses independent controls for both methods.
+
+| Setting / CLI flag | Meaning |
+| --- | --- |
+| `--token-budget`, `--min-new-tokens` | Ordinary generation maximum and minimum; a minimum of zero permits early EOS. Natural-length suites use a null maximum. |
+| `--publish-exact` / `--no-publish-exact` | Publish a stabilized prefix of exactly the token budget for ordinary model draws. This does not set a minimum generation length. |
+| `--raw-margin`, `--raw-min-new-tokens` | Extra maximum tokens and the independently chosen minimum for draws used by exact publication. These settings apply only when exact publication is enabled. |
+| `--baseline-sources independent generation_baseline` | Select either or both controls. The generation baseline is the initial text classified to derive attributes for watermarked generation. Each control retains its own detection metrics. |
+| `--reuse-baselines` / `--no-reuse-baselines` | Reuse compatible independent controls across conditions, separately from selecting their source. Controls selected as `generation_baseline` use that trial's own initial baseline. |
+| `--generation-batch-size`, `--baseline-batch-size`, `--detection-batch-size` | Independent batch limits for generation (including its baseline pass), independent controls, and detection. |
+| `--key-group-size N` or `all` | Trials sharing one master key, independently of batch sizes. Key groups remain separated by policy where the policy source requires it. |
+| `--policy-source`, `--cutoff` | Choose policy assignment and the attribute classifier cutoff explicitly. |
+| `--classifier-cache-size`, `--classifier-cache-scope` (`condition` or `run`) | Classifier score cache capacity and lifetime; capacity zero disables reuse. |
+| `--prc-recovery-cache-size` | PRC recovery cache capacity within a condition; zero recomputes recovery for each detection. Complete detection decisions are always recomputed. |
+| `--share-synthid-paper-samples` / `--no-share-synthid-paper-samples` | Share samples across SynthID paper views at the same budget, or collect each view separately. |
+| `--warmup`, `--warmup-cases` | Warmup rounds and cases per round, using the configured stage batch limits and key grouping. |
+| `--record-agreement`, `--text-quality`, `--original-key-diagnostic` | Independently enable diagnostics; each also accepts a `--no-` form. Original-key scores apply to SynthID. |
+| `--diagnostics-before-detection` / `--no-diagnostics-before-detection` | Choose whether agreement and quality diagnostics run before or after detection. The default is after detection. |
+
+Classifier caching defaults to disabled. Baseline reuse and PRC recovery caching
+are explicit preset values; no runtime branch enables them based on the suite name.
+Batch limits can be reduced by key-group boundaries, policy eligibility, and the
+number of remaining inputs. PRC's generation implementation is a scalar loop even
+when inputs are grouped into a batch. The plan records `generation_implementation`
+and `required_watermarked_tokens`: PRC publishes its fixed burn-in plus repeated
+codeword length regardless of EOS or ordinary publication settings. Its baseline
+and control model draws follow the explicit length/publication settings above.
+
+For example, inspect independently configured batching and reuse without loading models:
+
+```sh
+python -m experiments.benchmarks.run plan --suite paper --scheme all \
+  --generation-batch-size 4 --baseline-batch-size 2 --detection-batch-size 1 \
+  --key-group-size 8 --baseline-sources independent generation_baseline \
+  --no-reuse-baselines --classifier-cache-size 0 --prc-recovery-cache-size 0
+```
+
+Unwatermarked response records use `role="baseline"` and an explicit
+`baseline_source`: `generation_baseline` for the initial attribute-classification
+generation, or `independent` for a separately generated control.
+
+The manifest saves every resolved condition; configuration events and
+`conditions.csv` also include an `execution` object. Actual batch sizes and reuse
+hits remain in the event log. The coupled `--batch-size`, `exact`, and
+`shared_control` settings have been replaced by these independent controls.
+
 Raw bundles contain `manifest.json` and `events.jsonl`. For current runs, start with
 `completeness.csv` for coverage and run status, `conditions.csv` for protocol
 and environment, and `analysis.json` for provenance. Analysis runs locally
-without model dependencies. Use `compare` for side-by-side runs, `--legacy-paper`
-for older paper directories with `runs.jsonl`, or `--plots` with the analysis
-extra for SVG figures.
+without model dependencies. Use `compare` for side-by-side runs or `--plots`
+with the analysis extra for SVG figures.
+
+Rate summaries in `detection_rates.csv`, `classifier_agreement.csv`,
+`paper_metrics.csv`, and `paper_matrices.csv` use the same fields:
+
+- `eligible`: requested observations within started trials and the named metric subset.
+- `scored`: eligible observations with a recorded value, including negative decisions.
+- `unavailable`: `eligible - scored`.
+- `positives`: positive scored observations (matches for classifier agreement).
+- `conditional_rate`: `positives / scored`; blank when nothing was scored.
+- `scoring_coverage`: `scored / eligible`; blank when there are no eligible observations.
+
+Both ratios are fractions from zero to one. One positive and 99 unavailable
+observations therefore gives `conditional_rate=1.0` and `scoring_coverage=0.01`.
+Requested observations with no scores have zero coverage; unrequested policies
+and empty subsets have no coverage denominator. Metrics describing all policies
+require that all those policies were requested. Observed-label and
+attribute-matched metrics are additionally restricted to their named observable
+subsets. These scoring summaries exclude trials that never started; planned-trial
+completion remains separate in `completeness.csv` and `trials.csv`.
+The ambiguous `rate` and `acceptance_rate` columns have been replaced.
 
 Each SynthID detection saves just two detector scores: `score` (unweighted mean)
 and `weighted_mean_score` (reference weights decreasing linearly from 10 to 1).
@@ -260,19 +334,45 @@ PYTHONPATH=src python -m experiments.benchmarks.replay runs/generic \
 ```
 
 Exports/checkpoints contain the manifest and event log. Retried runs also retain
-parent manifests/logs under `parents/` for inherited completed trials. Older
-runs without weighted scores export a blank weighted score; the comparison does
-not infer it from their unweighted score. Existing historical files are unchanged.
+parent manifests/logs under `parents/` for inherited completed trials. Analysis and
+score replay include inherited results once, preferring the newest attempt for
+rerun trials. Record IDs are local to `source_run_id`; condition and timing rows
+retain their source run so environments and setup costs are not pooled. A missing
+weighted score exports as blank. Historical files are unchanged; analyze older
+bundle formats and `runs.jsonl` directories using their matching source snapshot.
 
-Point the analyzer at a raw run directory under `artifacts/` to rebuild its
-tables. For historical launchers that depend on a prior code layout, use the
-run's saved source snapshot. Historical checksum manifests describe the original
-artifacts, including archived narrative reports.
+### Failure handling and recovery
 
-Collection stops at the first failed operation. A partial bundle retains the
-observations already written and records the failure. Batch errors propagate
-without a scalar retry. A batch method defined as an ordered series of scalar
-calls uses that execution mode from the start.
+Bundle schema 3 uses one lifecycle: `trial` starts work, `trial_complete` certifies
+success, and operation timing records retain outcomes and exception details.
+The bundle writer closes the run with `complete`, `failed`, or `interrupted`.
+Summary counts are derived from these observations; the collector keeps no
+separate completion or error counters.
+
+`trials.csv` lists every planned trial. `completeness.csv` reports four disjoint
+counts that sum to `planned`:
+
+- `completed`: a successful completion marker was recorded.
+- `failed`: unfinished work was affected by the innermost recorded failed operation.
+- `interrupted`: work started without completion or attributable failure evidence.
+- `not_started`: no start was recorded.
+
+A failed batch identifies affected work, not which input caused the failure.
+`failures.csv` records the innermost failure/interruption once per source attempt,
+including its stage, affected trial IDs, exception type, and message. Setup and
+warmup failures remain visible there without being counted as failed planned
+trials. Paper metrics use the same derived trial outcomes.
+
+Collection stops at the first exception and propagates it. Keyboard interrupts
+and process exits are interruptions. Once an event write fails, no more logging
+is attempted; the readable prefix remains interrupted, and a logging failure
+while unwinding cannot replace the original computation exception. Existing
+successful observations remain available for analysis even if later work fails.
+
+Checkpoint recovery inherits only successfully completed trials and reruns whole
+unfinished key groups. Analysis selects the newest attempt for rerun trials;
+superseded failures remain in the archived parent bundle for auditing. Recovery
+is explicitly requested with `--retry-from`; operations do not retry automatically.
 
 The Hugging Face adapter uses EOS for masked padding when a tokenizer has no
 PAD token. Prompt formatting can remove a duplicated BOS only after checking
@@ -302,6 +402,78 @@ previously completed cases.
 python -m experiments.benchmarks.transfer unpack paper-smoke.tar.gz runs/paper-smoke
 python -m experiments.benchmarks.analyze report runs/paper-smoke --output reports/paper-smoke
 ```
+
+### Unattended Colab supervisor
+
+Run from `abw-implementation/` with the authenticated `colab` CLI on `PATH`.
+The local supervisor allocates an L4, uploads a snapshot of the current source
+(including uncommitted changes), installs model dependencies, and starts a
+remote worker detached from the kernel connection. It checks for exports every
+120 seconds using ordinary Python; no agent polling is needed.
+
+```sh
+.venv/bin/python -m experiments.benchmarks.supervise start \
+  --output artifacts/paper-smoke \
+  -- --suite paper --scheme synthid --experiment matrix --cases 2 --repeats 1
+```
+
+Choose a fresh local output directory for each attempt. All benchmark flags go
+after `--`; paths in those flags refer to the remote checkout, not your laptop.
+Custom prompt files must be inside `experiments/` to be included in the snapshot.
+The supervisor owns output, device, and checkpoint options. It does not retry
+benchmark work automatically. Use the explicit recovery procedure above for
+unfinished benchmark trials.
+
+For a session already configured with model access or mounted Drive, supply
+`--session NAME`. Reused sessions are never stopped automatically. Supply
+`--exports /content/drive/MyDrive/benchmark-exports` before `--` to save exports
+under a unique subdirectory of an **existing, mounted** persistent directory.
+The supervisor does not mount Drive or perform interactive authentication.
+Without `--exports`, checkpoints are backed up locally as they arrive; uncollected
+work is lost if Colab removes the VM. Detached execution cannot prevent runtime
+preemption or extend Colab's lifetime limits.
+
+`--setup-script path/to/setup.sh` runs a local bash script remotely, before
+installing dependencies. Use it for additional environment preparation (for
+example Rust/Cargo required to build `native/prc`, or pip constraints). Torch
+and the actual L4 device are checked first. Native PRC is installed only when
+the requested plan needs it. Model access must be configured before an
+unattended run; no credentials are included in the source snapshot.
+
+To survive closing the terminal on macOS, keep the local collector awake in
+the background (keep the laptop open and connected):
+
+```sh
+nohup caffeinate -i .venv/bin/python -m experiments.benchmarks.supervise start \
+  --output artifacts/paper-run \
+  -- --suite paper --scheme synthid \
+  > paper-supervisor.log 2>&1 < /dev/null &
+```
+
+If the collector is interrupted, reconnect to the same remote job:
+
+```sh
+.venv/bin/python -m experiments.benchmarks.supervise watch \
+  --output artifacts/paper-run
+```
+
+`watch` never starts another benchmark. Temporary connection/transfer errors
+are retried up to five consecutive times, then collection exits with a resumable
+state. Checksum or bundle validation failures stop collection immediately.
+Each archive and checksum is saved under `archives/`; verified extracted bundles
+are under `bundles/`. Reconnection revalidates saved bundles without downloading
+verified archives again. `source.tar.gz` preserves the executed source (and `setup.sh`, when supplied,
+is retained alongside it);
+`supervisor.json` records session paths, collected checkpoints, completion counts,
+errors, and whether the runtime was stopped. Final logs and `exit.json` are also
+collected, including on benchmark failure when available. Persistent exports
+also retain the worker's final log and exit status.
+
+The process exits zero only after the final bundle passes checksum, structure,
+and planned-trial completion checks. Only then does it stop a runtime it created;
+`--keep` retains it. Failed runs and collection/verification errors leave the
+runtime available for inspection and explicit recovery. No paid runtime is
+allocated by the supervisor's unit tests.
 
 ## Third-party components
 

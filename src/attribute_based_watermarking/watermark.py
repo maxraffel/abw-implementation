@@ -20,7 +20,7 @@ class Watermark(ABC):
         pass
 
     @abstractmethod
-    def generate_reference(self, prompt: str, *, options=GenerationOptions()) -> str:
+    def generate_baseline(self, prompt: str, *, options=GenerationOptions()) -> str:
         pass
 
     @abstractmethod
@@ -31,11 +31,11 @@ class Watermark(ABC):
     def detect(self, key: bytes, text: str) -> DetectionResult:
         pass
 
-    def generate_reference_batch(self, prompts: Sequence[str], *, options=GenerationOptions()) -> list[str]:
+    def generate_baseline_batch(self, prompts: Sequence[str], *, options=GenerationOptions()) -> list[str]:
         texts = []
         for index, prompt in enumerate(prompts):
             with get_metadata().scope(batch_index=index):
-                texts.append(self.generate_reference(prompt, options=options))
+                texts.append(self.generate_baseline(prompt, options=options))
         return texts
 
     def generate_batch(self, keys: Sequence[bytes], prompts: Sequence[str], *, options=GenerationOptions()) -> list[GeneratedText]:

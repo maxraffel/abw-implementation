@@ -46,7 +46,7 @@ class FakeAttributeWatermark(AttributeWatermarkBase):
 
     def generate_batch(self, master_key, prompts, *, options):
         self.emit("generate_batch", {"prompts": len(prompts)}, version=2)
-        self.runtime.capture_references(["baseline " + prompt for prompt in prompts])
+        self.runtime.capture_baselines(["baseline " + prompt for prompt in prompts])
         outputs = []
         for index, prompt in enumerate(prompts):
             with self.runtime.writer.scope(batch_index=index, attribute_role="generation"):
@@ -67,7 +67,7 @@ class FakeRuntime:
 
     def __init__(self, plan, writer):
         self.writer = writer
-        self.references = {}
+        self.baselines = {}
         self.shared_controls = {}
 
     def scheme(self, point, options):
@@ -82,16 +82,20 @@ class FakeRuntime:
     def token_ids(self, text):
         return list(range(len(text.split())))
 
-    def capture_references(self, texts):
-        for trial, text in zip(self.writer.context["trial_ids"], texts, strict=True):
+    def capture_baselines(self, texts):
+        trials = self.writer.context["trial_ids"]
+        if "batch_index" in self.writer.context:
+            trials = [trials[self.writer.context["batch_index"]]]
+        for trial, text in zip(trials, texts, strict=True):
             event = self.writer.record(
                 "response",
                 trial_id=trial,
                 text=text,
-                role="reference",
+                role="baseline",
+                baseline_source="generation_baseline",
                 token_ids=self.token_ids(text),
             )
-            self.references[trial] = (text, event)
+            self.baselines[trial] = (text, event)
 
     def controls(self, prompts, options, point):
         return ["baseline " + prompt for prompt in prompts]
@@ -116,7 +120,7 @@ class FakeRuntime:
 
 
 class BenchmarkBundleTests(unittest.TestCase):
-    def test_scalar_reference_callbacks_follow_the_current_batch_member(self):
+    def test_scalar_baseline_callbacks_follow_the_current_batch_member(self):
         from types import SimpleNamespace
         from attribute_based_watermarking import GenerationOptions
         from experiments.benchmarks.runtime import BenchmarkRuntime
@@ -124,15 +128,15 @@ class BenchmarkBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with BundleWriter(Path(temp) / "raw", {}) as writer:
                 runtime = SimpleNamespace(
-                    metadata=writer, references={}, token_ids=lambda text: list(text.encode())
+                    metadata=writer, baselines={}, token_ids=lambda text: list(text.encode())
                 )
                 with writer.scope(trial_ids=["first", "second"]):
                     for index, text in enumerate(("medicine", "sports")):
                         with writer.scope(batch_index=index):
-                            BenchmarkRuntime.capture_references(runtime, [text], GenerationOptions())
-                self.assertEqual(runtime.references["first"][0], "medicine")
-                self.assertEqual(runtime.references["second"][0], "sports")
-                self.assertNotEqual(runtime.references["first"][1], runtime.references["second"][1])
+                            BenchmarkRuntime.capture_baselines(runtime, [text], GenerationOptions())
+                self.assertEqual(runtime.baselines["first"][0], "medicine")
+                self.assertEqual(runtime.baselines["second"][0], "sports")
+                self.assertNotEqual(runtime.baselines["first"][1], runtime.baselines["second"][1])
 
     def test_compact_synthid_scores_survive_export_and_cutoff_changes(self):
         from attribute_based_watermarking.attributes import AttributeExtractor, KeywordClassifier
@@ -164,7 +168,7 @@ class BenchmarkBundleTests(unittest.TestCase):
                 return dict(self.__dict__)
 
         class ReplayRuntime(FakeRuntime):
-            capture_references = BenchmarkRuntime.capture_references
+            capture_baselines = BenchmarkRuntime.capture_baselines
             classify = BenchmarkRuntime.classify
 
             def __init__(self, plan, writer):
@@ -198,8 +202,8 @@ class BenchmarkBundleTests(unittest.TestCase):
         plan["points"][0].update(
             cases=[{"id": label, "prompt": label, "targets": []}
                    for label in ["medicine", "sports", "medicine surgery"]],
-            batch_size=2,
-            baseline_sources=["generation_reference", "independent", "shared_control"],
+            generation_batch_size=2,
+            baseline_sources=["generation_baseline", "independent"],
         )
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -222,7 +226,7 @@ class BenchmarkBundleTests(unittest.TestCase):
             unpack(archive, restored)
             manifest, events, _ = read_bundle(restored)
             detections = [r for r in events if r["kind"] == "detection"]
-            self.assertEqual(len(detections), 36)
+            self.assertEqual(len(detections), 27)
             self.assertEqual([(r["score"], r["weighted_mean_score"]) for r in detections], expected_scores)
             with patch.object(NumericModel, "generate", side_effect=AssertionError("generation requested")):
                 compared = list(comparison_rows(restored))
@@ -230,9 +234,9 @@ class BenchmarkBundleTests(unittest.TestCase):
                 with patch("sys.argv", ["replay", str(restored), "--output", str(output),
                                         "--mean-cutoff", "0.52", "--weighted-cutoff", "0.55"]):
                     compare_scores()
-            self.assertEqual(len(compared), 36)
+            self.assertEqual(len(compared), 27)
             self.assertEqual({r["baseline_source"] for r in compared},
-                             {"watermarked", "generation_reference", "independent", "shared_control"})
+                             {"watermarked", "generation_baseline", "independent"})
             for event, row in zip(detections, compared, strict=True):
                 self.assertEqual(row["mean_score"], event["score"])
                 self.assertEqual(row["weighted_mean_score"], event["weighted_mean_score"])
@@ -362,7 +366,7 @@ class BenchmarkBundleTests(unittest.TestCase):
                 )
                 if suite == "paper":
                     metrics = {
-                        row["metric"]: row["rate"] for row in tables["paper_metrics"]
+                        row["metric"]: row["conditional_rate"] for row in tables["paper_metrics"]
                     }
                     self.assertIsNone(metrics["all_intended_policies_accept"])
                     self.assertNotIn("non_target_policy_acceptance", metrics)
@@ -426,7 +430,7 @@ class BenchmarkBundleTests(unittest.TestCase):
             _, events, _ = read_bundle(raw)
             self.assertEqual(
                 [event["kind"] for event in events],
-                ["logging_error", "logging_error", "scheme"],
+                ["logging_error", "logging_error", "scheme", "run_end"],
             )
 
     def test_detection_batch_failure_stops_without_scalar_retry(self):
@@ -443,7 +447,7 @@ class BenchmarkBundleTests(unittest.TestCase):
             scalar.assert_not_called()
             _, events, _ = read_bundle(raw)
         self.assertTrue(any(event["kind"] == "response" for event in events))
-        self.assertFalse(any(event["kind"] == "trial_end" for event in events))
+        self.assertFalse(any(event["kind"] == "trial_complete" for event in events))
         self.assertEqual(events[-1]["status"], "failed")
 
     def test_reporting_failure_does_not_retry_a_successful_detection_batch(self):
@@ -482,7 +486,7 @@ class BenchmarkBundleTests(unittest.TestCase):
                 {"id": name, "prompt": name, "targets": []}
                 for name in ("match", "mismatch", "empty")
             ],
-            baseline_sources=["generation_reference", "independent"],
+            baseline_sources=["generation_baseline", "independent"],
         )
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -506,7 +510,7 @@ class BenchmarkBundleTests(unittest.TestCase):
             first_detection = next(
                 event for event in events if event["kind"] == "detection"
             )
-            self.assertLess(pairs[-1]["id"], first_detection["id"])
+            self.assertGreater(pairs[0]["id"], first_detection["id"])
             before = digest(copied / "events.jsonl")
             output = root / "report"
             tables = report([copied], output)
@@ -514,7 +518,7 @@ class BenchmarkBundleTests(unittest.TestCase):
             self.assertTrue((output / "analysis.json").is_file())
             self.assertFalse(list(output.glob("*.md")))
             self.assertEqual(tables["classifier_agreement"][0]["unavailable"], 0)
-            self.assertEqual(tables["classifier_agreement"][0]["matched"], 2)
+            self.assertEqual(tables["classifier_agreement"][0]["positives"], 2)
             self.assertEqual(
                 tables["completeness"][0]["status"], "complete"
             )
@@ -528,9 +532,9 @@ class BenchmarkBundleTests(unittest.TestCase):
         from experiments.benchmarks.runtime import BenchmarkRuntime
         from helpers import FakeChannel, FakePRC, FakeSynthIDBackend
 
-        class ReferenceChannel(FakeChannel):
-            def generate_reference(self, prompt, options):
-                self.runtime.capture_references([prompt])
+        class BaselineChannel(FakeChannel):
+            def generate_baseline(self, prompt, options):
+                self.runtime.capture_baselines([prompt])
                 return prompt
 
             def recover(self, text, *, burn_in_tokens, bit_count, options):
@@ -538,16 +542,16 @@ class BenchmarkBundleTests(unittest.TestCase):
                     return (0,) * bit_count
                 return super().recover(text, burn_in_tokens=burn_in_tokens, bit_count=bit_count, options=options)
 
-        class ReferenceBackend(FakeSynthIDBackend):
+        class BaselineBackend(FakeSynthIDBackend):
             def generate(self, prompt, keys, options):
                 if keys is None:
-                    self.runtime.capture_references([prompt])
+                    self.runtime.capture_baselines([prompt])
                 return super().generate(prompt, keys, options)
 
             def generate_batch(self, prompts, keys, options):
                 texts = [FakeSynthIDBackend.generate(self, p, k, options) for p, k in zip(prompts, keys)]
                 if all(key is None for key in keys):
-                    self.runtime.capture_references(texts)
+                    self.runtime.capture_baselines(texts)
                 return texts
 
         class FunctionalRuntime(FakeRuntime):
@@ -559,7 +563,7 @@ class BenchmarkBundleTests(unittest.TestCase):
                     ("medicine", "sports"), KeywordClassifier(), InnerProductCPRF()
                 )
                 if point["family"] == "prc":
-                    channel = ReferenceChannel()
+                    channel = BaselineChannel()
                     channel.runtime = self
                     return AttributeBasedWatermark(
                         attributes=self.attributes,
@@ -569,7 +573,7 @@ class BenchmarkBundleTests(unittest.TestCase):
                             config=PRCWatermarkConfig(burn_in_tokens=0),
                         ),
                     )
-                backend = ReferenceBackend()
+                backend = BaselineBackend()
                 backend.runtime = self
                 return AttributeBasedWatermark(
                     attributes=self.attributes,
@@ -607,7 +611,11 @@ class BenchmarkBundleTests(unittest.TestCase):
                     "generic",
                     "--scheme",
                     "synthid",
-                    "--batch-size",
+                    "--generation-batch-size",
+                    "1",
+                    "--baseline-batch-size",
+                    "1",
+                    "--detection-batch-size",
                     "1",
                     "--cases",
                     "1",
@@ -648,17 +656,114 @@ class BenchmarkBundleTests(unittest.TestCase):
             child, retry_events, _ = read_bundle(root / "retry")
             self.assertEqual(child["parent_run_id"], manifest["run_id"])
             self.assertEqual(len(child["inherited_completed"]), 1)
-            self.assertEqual(retry_events[-1]["completed_trials"], 1)
+            self.assertEqual(sum(event["kind"] == "trial_complete" for event in retry_events), 1)
             parent_copy = root / "retry/parents" / manifest["run_id"]
             self.assertEqual(digest(parent_copy / "events.jsonl"),
                              digest(root / "partial/events.jsonl"))
             pack(root / "retry", root / "retry.tar.gz")
             unpack(root / "retry.tar.gz", root / "retry-copy")
             self.assertTrue((root / "retry-copy/parents" / manifest["run_id"] / "events.jsonl").is_file())
+            tables = report([root / "retry-copy"], root / "report")
+            completeness = tables["completeness"][0]
+            self.assertEqual(
+                (completeness["planned"], completeness["completed"],
+                 completeness["inherited"], completeness["failed"] + completeness["interrupted"] + completeness["not_started"]),
+                (2, 2, 1, 0),
+            )
+            self.assertEqual(
+                {row["condition"] for row in tables["detection_rates"]},
+                {point["point_id"] for point in plan["points"]},
+            )
+            self.assertEqual(len(tables["detections"]), 4)
+            self.assertTrue(all(row["scored"] == 1 for row in tables["detection_rates"]))
+            self.assertEqual(
+                {row["source_run_id"] for row in tables["conditions"]},
+                {manifest["run_id"], child["run_id"]},
+            )
+            responses = tables["responses"]
+            self.assertEqual(len({(row["source_run_id"], row["id"]) for row in responses}), len(responses))
+            self.assertTrue(all(isinstance(row["text"], str) for row in responses))
+            provenance = json.loads((root / "report/analysis.json").read_text())
+            self.assertEqual(set(provenance["source_run_ids"]), {manifest["run_id"], child["run_id"]})
             with path.open("ab") as stream:
                 stream.write(b"\n")
             with self.assertRaisesRegex(ValueError, "events.jsonl line"):
                 read_bundle(root / "partial")
+
+    def test_retry_report_replaces_partial_key_group_across_retries(self):
+        from experiments.benchmarks.replay import comparison_rows
+
+        plan = resolve(parser().parse_args([
+            "run", "--suite", "paper", "--scheme", "synthid", "--experiment", "matrix",
+            "--cases", "2", "--repeats", "2", "--warmup", "0", "--generation-batch-size", "1", "--baseline-batch-size", "1", "--detection-batch-size", "1",
+        ]))
+        plan["points"][0]["key_group_size"] = 2
+
+        def interrupt(writer):
+            raise KeyboardInterrupt
+
+        original_record = BundleWriter.record
+        ended = 0
+
+        def interrupt_second_trial(writer, kind, **fields):
+            nonlocal ended
+            if kind == "trial_complete":
+                ended += 1
+                if ended == 2:
+                    raise KeyboardInterrupt
+            return original_record(writer, kind, **fields)
+
+        original_detect = FakeAttributeWatermark.detect
+
+        def reject(scheme, key, text):
+            original_detect(scheme, key, text)
+            return DetectionResult(False, score=0.1)
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            with self.assertRaises(KeyboardInterrupt):
+                collect(plan, root / "first", runtime_factory=FakeRuntime, checkpoint=interrupt)
+            with patch.object(BundleWriter, "record", interrupt_second_trial):
+                with self.assertRaises(KeyboardInterrupt):
+                    collect(plan, root / "second", runtime_factory=FakeRuntime, retry_from=root / "first")
+            second, _, _ = read_bundle(root / "second")
+            with patch.object(FakeAttributeWatermark, "detect", reject):
+                collect(plan, root / "third", runtime_factory=FakeRuntime, retry_from=root / "second")
+            first, _, _ = read_bundle(root / "first")
+            third, _, _ = read_bundle(root / "third")
+            self.assertEqual(len(third["inherited_completed"]), 3)
+            tables = report([root / "third"], root / "report")
+            completeness = tables["completeness"][0]
+            self.assertEqual(
+                (completeness["planned"], completeness["completed"],
+                 completeness["inherited"], completeness["failed"] + completeness["interrupted"] + completeness["not_started"]),
+                (4, 4, 2, 0),
+            )
+            decisions = tables["detections"]
+            def identity(row):
+                return row["trial_id"], row["baseline_source"], row["policy"]
+
+            self.assertEqual(len(decisions), 48)
+            self.assertEqual(len({identity(row) for row in decisions}), 48)
+            self.assertEqual(
+                {row["source_run_id"] for row in decisions}, {first["run_id"], third["run_id"]}
+            )
+            self.assertNotIn(second["run_id"], {row["source_run_id"] for row in decisions})
+            self.assertTrue(all(
+                row["detected"] == (row["source_run_id"] == first["run_id"])
+                for row in decisions if row["baseline_source"] == "watermarked"
+            ))
+            metric = next(row for row in tables["paper_metrics"]
+                          if row["metric"] == "watermarked_open_acceptance")
+            self.assertEqual((metric["scored"], metric["positives"], metric["conditional_rate"]), (4, 2, 0.5))
+            replay = list(comparison_rows(root / "third"))
+            self.assertEqual(len(replay), 48)
+            self.assertEqual(len({identity(row) for row in replay}), 48)
+            self.assertEqual(
+                {row["run_id"] for row in replay}, {first["run_id"], third["run_id"]}
+            )
+            for row in replay:
+                self.assertEqual(row["mean_score"], 0.8 if row["run_id"] == first["run_id"] else 0.1)
 
     def test_paper_metrics_on_new_bundle(self):
         plan = resolve(
@@ -691,20 +796,20 @@ class BenchmarkBundleTests(unittest.TestCase):
             control = next(
                 row
                 for row in metrics
-                if row["metric"] == "baseline_false_positive_generation_reference"
+                if row["metric"] == "baseline_false_positive_independent"
             )
             self.assertEqual(
-                (control["eligible"], control["scored"], control["rate"]), (5, 5, 0)
+                (control["eligible"], control["scored"], control["conditional_rate"]), (5, 5, 0)
             )
             self.assertTrue(timings)
 
     def test_paper_report_keeps_batch_timing_at_batch_scope(self):
         args = [
             "run", "--suite", "paper", "--scheme", "synthid", "--experiment", "matrix",
-            "--warmup", "0", "--cases", "2", "--repeats", "1", "--batch-size", "2",
+            "--warmup", "0", "--cases", "2", "--repeats", "1", "--generation-batch-size", "2", "--baseline-batch-size", "2", "--detection-batch-size", "2",
         ]
         plan = resolve(parser().parse_args(args))
-        plan["key_group"] = 2
+        plan["points"][0]["key_group_size"] = 2
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             raw = root / "raw"

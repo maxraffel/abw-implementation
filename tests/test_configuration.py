@@ -103,7 +103,7 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(scheme.watermark.required_output_tokens, 10 + 32 * 3)
         options = GenerationOptions(max_new_tokens=1, temperature=0.7, top_k=0)
         with patch.object(
-            scheme.watermark.channel, "generate_reference", return_value="medicine"
+            scheme.watermark.channel, "generate_baseline", return_value="medicine"
         ) as baseline:
             scheme.generate(scheme.keygen(), "medicine", options=options)
         effective = baseline.call_args.args[1]

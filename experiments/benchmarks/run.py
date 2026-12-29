@@ -7,10 +7,10 @@ import subprocess
 from dataclasses import asdict
 from math import isfinite
 from pathlib import Path
-from time import monotonic, perf_counter_ns
+from time import monotonic
 
-from .bundle import BundleWriter, encode_json, read_bundle
-from .suites import SUITES, planned_ids, resolve, trial_id
+from .bundle import BundleWriter, encode_json, read_experiment, trial_outcomes
+from .suites import EXECUTION_FIELDS, SUITES, planned_ids, resolve, trial_id
 
 
 def chunks(values, size):
@@ -18,10 +18,6 @@ def chunks(values, size):
         raise ValueError("batch or key-group size must be positive")
     for start in range(0, len(values), size):
         yield values[start : start + size]
-
-
-def error(writer, stage, exc):
-    writer.record("error", stage=stage, error_type=type(exc).__name__)
 
 
 def add_response(
@@ -61,7 +57,7 @@ def agreement(writer, runtime, responses, sources):
             "classification",
             response_id=response_id,
             phase="published_pair",
-            status="ok",
+            status="complete",
             **value,
         )
         classified[response_id] = observation, value
@@ -112,7 +108,7 @@ def record_detection(writer, result, diagnostics, index=0):
         detected=result.detected,
         score=result.score,
         **attribute_metadata(diagnostics, "detection", index),
-        status="ok",
+        status="complete",
         **({"weighted_mean_score": weighted[0]} if weighted else {}),
     )
 
@@ -156,7 +152,7 @@ def detect_group(
 
 
 def run_group(
-    writer, runtime, scheme, point, options, group, keys_for, *, batch_limit, repeat
+    writer, runtime, scheme, point, options, group, keys_for, *, repeat
 ):
     from attribute_based_watermarking import AttributePolicy
 
@@ -179,7 +175,7 @@ def run_group(
         )
     responses = {trial: {} for trial in trials}
     keys = {}
-    with writer.scope(trial_ids=trials, key_group_id=trials[0]):
+    with writer.scope(trial_ids=trials, key_group_id=trials[0]), writer.timing("trial_group"):
         with writer.timing("keygen", synchronize=runtime.sync):
             master = scheme.keygen()
         for policy in dict.fromkeys(
@@ -190,24 +186,24 @@ def run_group(
                     master, AttributePolicy.require(*((policy,) if policy else ()))
                 )
         generate_marked(
-            writer, runtime, scheme, point, options, group, responses, master, batch_limit
+            writer, runtime, scheme, point, options, group, responses, master
         )
         for trial in trials:
-            reference = runtime.references.pop(trial, None)
-            if "generation_reference" in sources:
-                if reference is None:
-                    raise ValueError(f"Missing generation reference for trial {trial}")
+            baseline = runtime.baselines.pop(trial, None)
+            if "generation_baseline" in sources:
+                if baseline is None:
+                    raise ValueError(f"Missing generation baseline for trial {trial}")
                 with (
                     writer.scope(trial_id=trial),
                     writer.timing(
-                        "baseline_reference_reuse",
-                        response_id=reference[1],
+                        "generation_baseline_reuse",
+                        response_id=baseline[1],
                         reused=True,
                     ),
                 ):
-                    responses[trial]["generation_reference"] = reference
-        for source in (item for item in sources if item != "generation_reference"):
-            for batch in chunks(group, batch_limit):
+                    responses[trial]["generation_baseline"] = baseline
+        for source in (item for item in sources if item != "generation_baseline"):
+            for batch in chunks(group, point["baseline_batch_size"]):
                 generate_controls(
                     writer,
                     runtime,
@@ -218,23 +214,22 @@ def run_group(
                     batch,
                     responses,
                 )
-        for trial, trial_responses in responses.items():
-            with writer.scope(trial_id=trial):
-                agreement(writer, runtime, trial_responses, sources)
-        if point.get("text_quality"):
-            record_quality(writer, runtime, responses, group)
+        if point["diagnostics_before_detection"]:
+            record_diagnostics(writer, runtime, point, responses, group)
         detect_group(
-            writer, runtime, scheme, responses, policies, keys, sources, batch_limit
+            writer, runtime, scheme, responses, policies, keys, sources,
+            point["detection_batch_size"],
         )
-    for trial in trials:
-        writer.record("trial_end", trial_id=trial, status="ok")
+        if not point["diagnostics_before_detection"]:
+            record_diagnostics(writer, runtime, point, responses, group)
+        for trial in trials:
+            writer.record("trial_complete", trial_id=trial)
 
 
 def generate_marked(
-    writer, runtime, scheme, point, options, group, responses, master, batch_limit
+    writer, runtime, scheme, point, options, group, responses, master
 ):
-    size = batch_limit if point["family"] == "synthid" else 1
-    for batch in chunks(group, size):
+    for batch in chunks(group, point["generation_batch_size"]):
         ids = [trial for trial, _, _ in batch]
         prompts = [rendered[0] for _, _, rendered in batch]
         with writer.scope(trial_ids=ids, batch_id=ids[0], batch_size=len(ids)):
@@ -266,6 +261,15 @@ def generate_marked(
                 responses[trial]["watermarked"] = (output.text, response_id)
 
 
+def record_diagnostics(writer, runtime, point, responses, group):
+    if point["record_agreement"]:
+        for trial, trial_responses in responses.items():
+            with writer.scope(trial_id=trial):
+                agreement(writer, runtime, trial_responses, point["baseline_sources"])
+    if point["text_quality"]:
+        record_quality(writer, runtime, responses, group)
+
+
 def record_quality(writer, runtime, responses, group):
     for trial, _, prompt in group:
         with writer.scope(trial_id=trial):
@@ -280,7 +284,7 @@ def record_quality(writer, runtime, responses, group):
                     source=role,
                     token_nll=scores,
                     scorer="generation_model",
-                    status="ok",
+                    status="complete",
                 )
 
 
@@ -288,9 +292,12 @@ def generate_controls(
     writer, runtime, point, options, source, repeat, batch, responses
 ):
     pending = []
-    shared = source == "shared_control"
+    shared = point["reuse_baselines"]
     for trial, case, (prompt, _) in batch:
-        cache_key = (case["id"], repeat, prompt, options, point["raw_margin"])
+        cache_key = (
+            case["id"], repeat, prompt, options, point["publish_exact"],
+            point["raw_margin"], point["raw_min_new_tokens"],
+        )
         cached = runtime.shared_controls.get(cache_key) if shared else None
         if cached is None:
             pending.append((trial, prompt, cache_key))
@@ -394,25 +401,13 @@ def collect(plan, output, *, runtime_factory=None, checkpoint=None, retry_from=N
     finished = set()
     parent = None
     if retry_from:
-        parent, events, _ = read_bundle(retry_from)
-        original = parent["plan"]
-        comparable = plan
-        if "prompt_library" not in original:
-            # Older bundles captured prompt inputs in their resolved points.
-            original = {
-                key: value for key, value in original.items() if key != "source"
-            }
-            comparable = {
-                key: value for key, value in plan.items() if key != "prompt_library"
-            }
-        if comparable != original:
+        parent, events, _ = read_experiment(retry_from)
+        if plan != parent["plan"]:
             raise ValueError("Retry requires the same resolved plan as its source run")
-        finished = set(parent.get("inherited_completed", []))
-        finished.update(
-            event["trial_id"]
-            for event in events
-            if event["kind"] == "trial_end" and not event.get("warmup")
-        )
+        finished = {
+            trial for trial, status in trial_outcomes(parent["planned_ids"], events).items()
+            if status == "complete"
+        }
         if set(planned_ids(plan)) <= finished:
             raise ValueError("Source run has no unfinished trials")
     manifest = {
@@ -424,94 +419,73 @@ def collect(plan, output, *, runtime_factory=None, checkpoint=None, retry_from=N
         "inherited_completed": sorted(finished),
         "synthid_weighting": {"schedule": "linear", "start": 10, "end": 1},
     }
-    started = perf_counter_ns()
-    completed = 0
-    with BundleWriter(output, manifest) as writer:
-        def finish(status):
-            writer.record(
-                "run_end",
-                status=status,
-                completed_trials=completed,
-                trial_errors=0,
-                logging_errors=writer.extension_errors,
-                elapsed_ns=perf_counter_ns() - started,
-            )
-
-        try:
-            if retry_from:
-                destination = writer.directory / "parents" / parent["run_id"]
-                destination.parent.mkdir(mode=0o700)
-                destination.mkdir(mode=0o700)
-                for name in ("manifest.json", "events.jsonl"):
-                    if (retry_from / name).is_file():
-                        shutil.copyfile(retry_from / name, destination / name)
-                        (destination / name).chmod(0o600)
-                if (retry_from / "parents").is_dir():
-                    shutil.copytree(retry_from / "parents", destination / "parents")
-            with writer.timing("setup"):
-                runtime = runtime_factory(plan, writer)
-            for point in plan["points"]:
-                options = options_for(point)
-                cases = [dict(case) for case in point["cases"]]
-                with writer.scope(scheme=point["family"], condition=point["point_id"]):
-                    scheme = runtime.scheme(point, options)
-                    writer.record(
-                        "configuration",
-                        fingerprint=scheme.fingerprint,
-                        specification=scheme.specification,
-                        options=asdict(options),
-                        token_budget=point["token_budget"],
-                        baseline_sources=point["baseline_sources"],
-                    )
-                    policies, groups = policies_and_groups(runtime, plan, cases)
-                    warmup = cases[0]
-                    for index in range(plan["warmup"]):
-                        warmup_id = f"warmup:{trial_id(point, index, warmup)}"
-                        with writer.scope(warmup=True):
+    with BundleWriter(output, manifest) as writer, writer.timing("collection"):
+        if retry_from:
+            destination = writer.directory / "parents" / parent["run_id"]
+            destination.parent.mkdir(mode=0o700)
+            destination.mkdir(mode=0o700)
+            for name in ("manifest.json", "events.jsonl"):
+                if (retry_from / name).is_file():
+                    shutil.copyfile(retry_from / name, destination / name)
+                    (destination / name).chmod(0o600)
+            if (retry_from / "parents").is_dir():
+                shutil.copytree(retry_from / "parents", destination / "parents")
+        with writer.timing("setup"):
+            runtime = runtime_factory(plan, writer)
+        for point in plan["points"]:
+            options = options_for(point)
+            cases = [dict(case) for case in point["cases"]]
+            with writer.scope(scheme=point["family"], condition=point["point_id"]):
+                scheme = runtime.scheme(point, options)
+                writer.record(
+                    "configuration",
+                    fingerprint=scheme.fingerprint,
+                    specification=scheme.specification,
+                    options=asdict(options),
+                    token_budget=point["token_budget"],
+                    baseline_sources=point["baseline_sources"],
+                    execution={field: point[field] for field in EXECUTION_FIELDS},
+                )
+                policies, groups = policies_and_groups(runtime, plan, cases)
+                for index in range(point["warmup"]):
+                    warmup = []
+                    for position in range(point["warmup_cases"]):
+                        case = cases[position % len(cases)]
+                        warmup_id = f"warmup:{trial_id(point, index, case)}:{position}"
+                        warmup.append((warmup_id, case, runtime.prompt(case["prompt"])))
+                    with writer.scope(warmup=True):
+                        size = point["key_group_size"] or len(warmup)
+                        for batch in chunks(warmup, size):
+                            run_group(
+                                writer, runtime, scheme, point, options, batch,
+                                policies, repeat=-1 - index,
+                            )
+                for repeat in range(point["repeats"]):
+                    runtime.set_seed(plan["seed"] + repeat)
+                    for group in groups:
+                        key_group = point["key_group_size"]
+                        group_size = len(group) if key_group is None else key_group
+                        for items in chunks(group, group_size):
+                            trials = [trial_id(point, repeat, case) for case in items]
+                            if all(trial in finished for trial in trials):
+                                continue
+                            work = [
+                                (trial, case, runtime.prompt(case["prompt"]))
+                                for trial, case in zip(trials, items)
+                            ]
                             run_group(
                                 writer,
                                 runtime,
                                 scheme,
                                 point,
                                 options,
-                                [(warmup_id, warmup, runtime.prompt(warmup["prompt"]))],
+                                work,
                                 policies,
-                                batch_limit=1,
-                                repeat=-1 - index,
+                                repeat=repeat,
                             )
-                    for repeat in range(point["repeats"]):
-                        runtime.set_seed(plan["seed"] + repeat)
-                        for group in groups:
-                            key_group = plan["key_group"]
-                            group_size = len(group) if key_group is None else key_group
-                            for items in chunks(group, group_size):
-                                trials = [trial_id(point, repeat, case) for case in items]
-                                if all(trial in finished for trial in trials):
-                                    continue
-                                work = [
-                                    (trial, case, runtime.prompt(case["prompt"]))
-                                    for trial, case in zip(trials, items)
-                                ]
-                                run_group(
-                                    writer,
-                                    runtime,
-                                    scheme,
-                                    point,
-                                    options,
-                                    work,
-                                    policies,
-                                    batch_limit=point["batch_size"],
-                                    repeat=repeat,
-                                )
-                                completed += len(work)
-                                if checkpoint is not None:
-                                    checkpoint(writer)
-        except BaseException as exc:
-            error(writer, "collection", exc)
-            finish("failed")
-            raise
-        finish("complete")
-        return 0
+                            if checkpoint is not None:
+                                checkpoint(writer)
+    return 0
 
 
 def parser():
@@ -538,13 +512,46 @@ def parser():
     cli.add_argument("--model-revision")
     cli.add_argument("--classifier", choices=("bge", "keyword"))
     cli.add_argument("--classifier-revision")
+    cli.add_argument("--cutoff", type=float, help="Attribute classifier score cutoff")
+    cli.add_argument(
+        "--policy-source", choices=("all_labels", "open", "assigned_topic", "bge_prompt_top1"),
+        help="Policies evaluated for each case, separately from batching and key grouping",
+    )
     cli.add_argument("--device", default="cuda")
     cli.add_argument("--dtype", choices=("fp16", "bf16", "fp32"), default="fp16")
     cli.add_argument(
         "--seed", type=int, help="Seed model sampling. Watermark keys use system randomness"
     )
     cli.add_argument("--warmup", type=int)
-    cli.add_argument("--batch-size", type=int)
+    for name, description in {
+        "generation-batch-size": "Batch limit for watermark generation and its baseline pass",
+        "baseline-batch-size": "Batch limit for independent control generation",
+        "detection-batch-size": "Batch limit for detection calls",
+        "min-new-tokens": "Minimum ordinary generation length; zero permits early EOS",
+        "token-budget": "Ordinary generation maximum and exact-publication target",
+        "raw-margin": "Extra maximum tokens drawn for exact publication",
+        "raw-min-new-tokens": "Independent minimum for draws used by exact publication",
+        "classifier-cache-size": "Cached classifier responses; zero disables reuse",
+        "prc-recovery-cache-size": "Cached recoveries per PRC condition; zero disables reuse",
+        "warmup-cases": "Cases per warmup round, using the configured batches and key groups",
+    }.items():
+        cli.add_argument(f"--{name}", type=int, help=description)
+    cli.add_argument("--key-group-size", help="Trials sharing one key; a positive integer or all")
+    cli.add_argument("--classifier-cache-scope", choices=("condition", "run"))
+    cli.add_argument(
+        "--baseline-sources", nargs="+", choices=("independent", "generation_baseline"),
+        help="Control texts to evaluate; independent controls have a separate reuse setting",
+    )
+    for name, description in {
+        "publish-exact": "Publish a stable fixed-length prefix without changing generation minima",
+        "reuse-baselines": "Reuse compatible independent controls across conditions",
+        "record-agreement": "Record classifier agreement between controls and watermarked text",
+        "diagnostics-before-detection": "Run agreement and quality diagnostics before detection",
+        "text-quality": "Record generation-model token loss for published responses",
+        "original-key-diagnostic": "Record SynthID scores under the original generation key",
+        "share-synthid-paper-samples": "Reuse same-budget samples across SynthID paper views",
+    }.items():
+        cli.add_argument(f"--{name}", action=argparse.BooleanOptionalAction, default=None, help=description)
     cli.add_argument("--synthid-depth", type=int)
     cli.add_argument("--synthid-threshold", type=float)
     cli.add_argument(
@@ -573,7 +580,6 @@ def main():
     for name in (
         "cases",
         "repeats",
-        "batch_size",
         "synthid_depth",
         "checkpoint_seconds",
     ):

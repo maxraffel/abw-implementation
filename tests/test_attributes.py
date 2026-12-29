@@ -113,7 +113,7 @@ class AttributeExtractionTests(unittest.TestCase):
                 )
 
     def test_benchmark_score_cache_distinguishes_vocabularies(self):
-        classifier = RecordedKeywordClassifier()
+        classifier = RecordedKeywordClassifier(cache_size=2)
         classifier.detail_sync = None
         with MetadataRecorder().capture() as events:
             self.assertEqual(classifier.score("medicine", ("medicine",)), {"medicine": 1.0})

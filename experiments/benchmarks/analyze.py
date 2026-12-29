@@ -4,19 +4,24 @@ import argparse
 import csv
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import fmean, median
 
-from .bundle import read_bundle, read_json
-from .paper_metrics import aggregate
+from .bundle import failure_events, read_experiment, trial_outcomes
+from .paper_metrics import aggregate, summarize_rate
+from .suites import trial_id as planned_trial_id
 
-ANALYZER_VERSION = 1
+ANALYZER_VERSION = 5
 
 
 def paper_trials(events, points):
     point_by_id = {(p["family"], p["point_id"]): p for p in points}
     trials = {}
+    outcomes = trial_outcomes(
+        [event["trial_id"] for event in events if event["kind"] == "trial" and not event.get("warmup")],
+        events,
+    )
     detection_seconds = {}
     for event in events:
         trial_id = event.get("trial_id")
@@ -32,14 +37,15 @@ def paper_trials(events, points):
                 "repeat": event["repeat"],
                 "case_id": event["case_id"],
                 "targets": event["targets"],
+                "policies": event["policies"],
                 "token_budget": point["token_budget"],
-                "baseline_source": point["baseline_sources"][0],
+                "baseline_sources": point["baseline_sources"],
                 "detections": {},
-                "errors": [],
+                "status": outcomes[trial_id],
                 "generation_attributes": None,
                 "generation_labels": None,
                 "watermarked_tokens": None,
-                "baseline_tokens": None,
+                "baseline_tokens": {source: None for source in point["baseline_sources"]},
                 "seconds": {},
             }
         elif kind == "response":
@@ -48,30 +54,23 @@ def paper_trials(events, points):
                 row["generation_attributes"] = event["attributes"]
                 row["generation_labels"] = event["labels"]
                 row["watermarked_tokens"] = event.get("actual_tokens")
-            elif (
-                event["role"] == "baseline"
-                or row["baseline_source"] == "generation_reference"
-            ):
-                row["baseline_tokens"] = (
-                    len(event["token_ids"]) if event["token_ids"] is not None else None
-                )
+            else:
+                source = event["baseline_source"]
+                if source in row["baseline_sources"]:
+                    row["baseline_tokens"][source] = (
+                        len(event["token_ids"]) if event["token_ids"] is not None else None
+                    )
         elif kind == "timing" and event["stage"] == "detect":
             detection_seconds[(trial_id, event["baseline_source"], event["policy"])] = (
                 event["elapsed_ns"] / 1e9
             )
-        elif kind == "detection" and event["status"] == "ok":
-            name = (
-                "watermarked"
-                if event["baseline_source"] == "watermarked"
-                else "baseline"
-            )
+        elif kind == "detection" and event["status"] == "complete":
+            name = event["baseline_source"]
             key = f"{name}:{event['policy'] or 'open'}"
             seconds = detection_seconds.get(
                 (trial_id, event["baseline_source"], event["policy"])
             )
             trials[trial_id]["detections"][key] = {**event, "seconds": seconds}
-        elif kind == "trial_end" and event["status"] == "error":
-            trials[trial_id]["errors"].append("trial_error")
     return list(trials.values())
 
 
@@ -79,49 +78,43 @@ def collect_tables(manifest, events, truncated):
     run_id = manifest["run_id"]
     plan = manifest["plan"]
     tables = defaultdict(list)
-    statuses = {}
+    outcomes = trial_outcomes(manifest["planned_ids"], events)
     agreements = defaultdict(list)
     detections = defaultdict(list)
     expected_detections = defaultdict(int)
+    expected_agreements = defaultdict(int)
     timings = defaultdict(list)
     conditions = {}
     responses = {}
     terminal = None
-    attempted = set()
-    environment = {}
+    environments = {}
+    condition_sources = defaultdict(set)
     points = {(p["family"], p["point_id"]): p for p in plan["points"]}
     for event in events:
         if event.get("warmup"):
             continue
         kind = event["kind"]
         trial_id = event.get("trial_id")
+        source = event["source_run_id"]
         if kind == "trial":
-            attempted.add(trial_id)
             scheme, condition = event["scheme"], event["condition"]
+            condition_sources[scheme, condition].add(source)
             sources = points[(scheme, condition)]["baseline_sources"]
-            for source in ("watermarked", *sources):
+            if points[scheme, condition]["record_agreement"]:
+                for baseline_source in sources:
+                    expected_agreements[scheme, condition, baseline_source] += 1
+            for baseline_source in ("watermarked", *sources):
                 for policy in event["policies"]:
-                    expected_detections[scheme, condition, source, policy] += 1
+                    expected_detections[scheme, condition, baseline_source, policy] += 1
         elif kind == "environment":
-            environment = event
+            environments[source] = event
         elif kind == "configuration":
-            conditions[(event["scheme"], event["condition"])] = event
-        elif kind == "trial_end":
-            statuses[trial_id] = event["status"]
+            conditions[(source, event["scheme"], event["condition"])] = event
         elif kind == "response":
-            responses[event["id"]] = event
-            resolved_text = (
-                responses[event["source_response_id"]]["text"]
-                if event.get("source_response_id")
-                else event["text"]
-            )
-            tables["responses"].append(
-                {"run_id": run_id, **event, "text": resolved_text}
-            )
+            responses[source, event["id"]] = event
+            tables["responses"].append({"run_id": run_id, **event})
         elif kind == "quality":
-            text = responses[event["response_id"]]
-            if text.get("source_response_id"):
-                text = responses[text["source_response_id"]]
+            text = responses[source, event["response_id"]]
             words = re.findall(r"\w+", text["text"].casefold())
             ngrams = list(zip(words, words[1:], words[2:], words[3:]))
             losses = event.get("token_nll", [])
@@ -132,6 +125,7 @@ def collect_tables(manifest, events, truncated):
                     "condition": event["condition"],
                     "trial_id": trial_id,
                     "response_id": event["response_id"],
+                    "source_run_id": source,
                     "source": event["source"],
                     "status": event["status"],
                     "words": len(words),
@@ -154,9 +148,10 @@ def collect_tables(manifest, events, truncated):
             agreements[
                 event["scheme"], event["condition"], event["baseline_source"]
             ].append(event)
-        elif kind == "timing" and event["status"] == "ok":
+        elif kind == "timing" and event["status"] == "complete":
             size = event.get("batch_size")
             timing_key = (
+                source,
                 event.get("scheme"),
                 event.get("condition"),
                 event["stage"],
@@ -167,46 +162,56 @@ def collect_tables(manifest, events, truncated):
             timings[timing_key].append(event["elapsed_ns"] / 1e9)
         elif kind == "run_end":
             terminal = event
-    inherited = set(manifest.get("inherited_completed", []))
+    inherited = {
+        event["trial_id"] for event in events
+        if event["kind"] == "trial" and not event.get("warmup")
+        and event["source_run_id"] != run_id and outcomes[event["trial_id"]] == "complete"
+    }
+    failures = failure_events(events)
+    counts = Counter(outcomes.values())
     tables["completeness"].append(
         {
             "run_id": run_id,
             "suite": plan["suite"],
             "status": terminal["status"] if terminal else "interrupted",
-            "planned": len(manifest["planned_ids"]),
-            "attempted": len(attempted),
-            "recorded": len(statuses),
-            "inherited": len(inherited - statuses.keys()),
-            "unavailable": len(
-                set(manifest["planned_ids"]) - statuses.keys() - inherited
-            ),
-            "errors": sum(status == "error" for status in statuses.values()),
+            "planned": len(outcomes),
+            "attempted": len(outcomes) - counts["not_started"],
+            "completed": counts["complete"],
+            "failed": counts["failed"],
+            "interrupted": counts["interrupted"],
+            "not_started": counts["not_started"],
+            "inherited": len(inherited),
+            "run_failures": sum(failure["status"] == "failed" for failure in failures),
             "logging_errors": sum(event["kind"] == "logging_error" for event in events),
             "truncated": truncated,
         }
     )
-    for (scheme, condition, source), values in agreements.items():
-        matched = sum(row["attributes_match"] is True for row in values)
-        mismatched = sum(row["attributes_match"] is False for row in values)
-        scored = matched + mismatched
+    trials = {event["trial_id"]: event for event in events if event["kind"] == "trial"}
+    for point in plan["points"]:
+        for repeat in range(point["repeats"]):
+            for case in point["cases"]:
+                trial = planned_trial_id(point, repeat, case)
+                tables["trials"].append({
+                    "run_id": run_id, "trial_id": trial, "status": outcomes[trial],
+                    "source_run_id": trials.get(trial, {}).get("source_run_id"),
+                    "scheme": point["family"], "condition": point["point_id"],
+                    "case_id": case["id"], "repeat": repeat,
+                })
+    tables["failures"].extend({"run_id": run_id, **failure} for failure in failures)
+    for (scheme, condition, source), eligible in expected_agreements.items():
+        values = agreements[scheme, condition, source]
         tables["classifier_agreement"].append(
             {
                 "run_id": run_id,
                 "scheme": scheme,
                 "condition": condition,
                 "baseline_source": source,
-                "pairs": len(values),
-                "matched": matched,
-                "mismatched": mismatched,
-                "unavailable": len(values) - scored,
                 "both_empty": sum(bool(row["both_empty"]) for row in values),
-                "rate": matched / scored if scored else None,
+                **summarize_rate((row["attributes_match"] for row in values), eligible=eligible),
             }
         )
     for (scheme, condition, source, policy), eligible in expected_detections.items():
         values = detections[scheme, condition, source, policy]
-        scored = [row for row in values if row["status"] == "ok"]
-        detected = sum(row["detected"] for row in scored)
         tables["detection_rates"].append(
             {
                 "run_id": run_id,
@@ -214,21 +219,20 @@ def collect_tables(manifest, events, truncated):
                 "condition": condition,
                 "baseline_source": source,
                 "policy": policy or "open",
-                "eligible": eligible,
-                "scored": len(scored),
-                "unavailable": eligible - len(scored),
-                "missing": eligible - len(values),
-                "detected": detected,
-                "acceptance_rate": detected / len(scored) if scored else None,
+                **summarize_rate(
+                    (row["detected"] for row in values if row["status"] == "complete"),
+                    eligible=eligible,
+                ),
             }
         )
-    for (scheme, condition, stage, method, size, reused), values in timings.items():
+    for (source, scheme, condition, stage, method, size, reused), values in timings.items():
         ordered = sorted(values)
         tables["timings"].append(
             {
                 "run_id": run_id,
                 "scheme": scheme,
                 "condition": condition,
+                "source_run_id": source,
                 "stage": stage,
                 "method": method,
                 "batch_size": size,
@@ -248,38 +252,43 @@ def collect_tables(manifest, events, truncated):
     library = plan.get("prompt_library", {})
     for point in plan["points"]:
         scheme, condition = point["family"], point["point_id"]
-        config = conditions.get((scheme, condition), {})
-        tables["conditions"].append(
-            {
-                "run_id": run_id,
-                "suite": plan["suite"],
-                "scheme": scheme,
-                "condition": condition,
-                "fingerprint": config.get("fingerprint"),
-                "requested_tokens": point["token_budget"],
-                "actual_lengths": sorted(
-                    {
-                        len(row["token_ids"])
-                        for row in responses.values()
-                        if row.get("token_ids") is not None
-                        and row["scheme"] == scheme
-                        and row["condition"] == condition
-                        and row["role"] == "watermarked"
-                    }
-                ),
-                "model": environment.get("model", plan["model"]),
-                "classifier": environment.get("classifier", plan["classifier"]),
-                "gpu": environment.get("gpu"),
-                "detailed_timing": plan["detailed_timing"],
-                "policies": plan["policy_source"],
-                "baselines": point["baseline_sources"],
-                "prompt_library": library.get("name"),
-                "prompt_library_sha256": library.get("sha256"),
-                "prompts": [case["prompt"] for case in point["cases"]],
-                "options": config.get("options"),
-                "threshold": point["threshold"] if scheme == "synthid" else None,
-            }
-        )
+        for source in sorted(condition_sources[scheme, condition] or {run_id}):
+            config = conditions.get((source, scheme, condition), {})
+            environment = environments.get(source, {})
+            tables["conditions"].append(
+                {
+                    "run_id": run_id,
+                    "source_run_id": source,
+                    "suite": plan["suite"],
+                    "scheme": scheme,
+                    "condition": condition,
+                    "fingerprint": config.get("fingerprint"),
+                    "requested_tokens": point["token_budget"],
+                    "actual_lengths": sorted(
+                        {
+                            len(row["token_ids"])
+                            for row in responses.values()
+                            if row.get("token_ids") is not None
+                            and row["scheme"] == scheme
+                            and row["condition"] == condition
+                            and row["role"] == "watermarked"
+                            and row["source_run_id"] == source
+                        }
+                    ),
+                    "model": environment.get("model", plan["model"]),
+                    "classifier": environment.get("classifier", plan["classifier"]),
+                    "gpu": environment.get("gpu"),
+                    "detailed_timing": plan["detailed_timing"],
+                    "policies": plan["policy_source"],
+                    "baselines": point["baseline_sources"],
+                    "prompt_library": library.get("name"),
+                    "prompt_library_sha256": library.get("sha256"),
+                    "prompts": [case["prompt"] for case in point["cases"]],
+                    "options": config.get("options"),
+                    "execution": config.get("execution"),
+                    "threshold": point["threshold"] if scheme == "synthid" else None,
+                }
+            )
     if plan["suite"] == "paper":
         metrics, matrices, _ = aggregate(
             paper_trials(events, plan["points"]), plan["vocabulary"]
@@ -287,53 +296,6 @@ def collect_tables(manifest, events, truncated):
         tables["paper_metrics"].extend({"run_id": run_id, **row} for row in metrics)
         tables["paper_matrices"].extend({"run_id": run_id, **row} for row in matrices)
     return tables
-
-
-def legacy_paper(path):
-    env_file = path / "environment.json"
-    metadata = read_json(env_file.read_bytes()) if env_file.exists() else {}
-    with (path / "runs.jsonl").open("rb") as stream:
-        rows = []
-        truncated = False
-        for line in stream:
-            if not line.endswith(b"\n"):
-                truncated = True
-                break
-            rows.append(read_json(line))
-    if any(
-        not {"case_id", "detections", "scheme", "point_id", "token_budget"}
-        <= row.keys()
-        for row in rows
-    ):
-        raise ValueError(f"Unsupported legacy paper format: {path}")
-    from .suites import TOPIC_VOCABULARY
-
-    run_id = f"legacy:{path.resolve()}"
-    metrics, matrices, timings = aggregate(rows, TOPIC_VOCABULARY)
-    planned = metadata.get("plan")
-    expected = (
-        sum(point["repeats"] * len(point["cases"]) for point in planned)
-        * len(metadata.get("families", []))
-        if planned
-        else None
-    )
-    return {
-        "paper_metrics": [{"run_id": run_id, **row} for row in metrics],
-        "paper_matrices": [{"run_id": run_id, **row} for row in matrices],
-        "legacy_timings": [{"run_id": run_id, **row} for row in timings],
-        "completeness": [
-            {
-                "run_id": run_id,
-                "suite": "paper",
-                "status": "legacy",
-                "planned": expected,
-                "recorded": len(rows),
-                "errors": sum(bool(r["errors"]) for r in rows),
-                "truncated": truncated,
-                "unavailable": expected - len(rows) if expected else None,
-            }
-        ],
-    }
 
 
 def write_table(path, rows):
@@ -402,18 +364,19 @@ def plots(output, tables):
         plt.close(figure)
 
 
-def report(paths, output, *, legacy=False, figures=False, scheme=None, condition=None):
+def report(paths, output, *, figures=False, scheme=None, condition=None):
     output = Path(output).resolve()
     paths = [Path(path).resolve() for path in paths]
     if any(output.is_relative_to(path) for path in paths):
         raise ValueError("Reports must be written outside the raw run directories")
     tables = defaultdict(list)
     seen = set()
+    sources = set()
     for path in paths:
-        if legacy and not (path / "manifest.json").exists():
-            result = legacy_paper(path)
-        else:
-            result = collect_tables(*read_bundle(path))
+        manifest, events, truncated = read_experiment(path)
+        sources.add(manifest["run_id"])
+        sources.update(event["source_run_id"] for event in events)
+        result = collect_tables(manifest, events, truncated)
         run_id = result["completeness"][0]["run_id"]
         if run_id in seen:
             raise ValueError(f"Run supplied more than once: {run_id}")
@@ -433,12 +396,16 @@ def report(paths, output, *, legacy=False, figures=False, scheme=None, condition
         write_table(output / f"{name}.csv", rows)
     provenance = {
         "analyzer_version": ANALYZER_VERSION,
-        "source_run_ids": sorted(seen),
+        "source_run_ids": sorted(sources),
         "filters": {"scheme": scheme, "condition": condition},
         "pooling": "none",
         "classifier_agreement": "exact attribute vector equality",
         "detection_unit": "policy decision",
         "agreement_unit": "response pair",
+        "conditional_rate": "positives / scored",
+        "scoring_coverage": "scored / eligible",
+        "eligibility": "requested observations in started trials within the named metric subset",
+        "planned_trial_completion": "reported separately in completeness.csv and trials.csv",
     }
     (output / "analysis.json").write_text(
         json.dumps(provenance, indent=2) + "\n", encoding="utf-8"
@@ -460,10 +427,6 @@ def main():
         help="New directory for CSV tables and analysis.json",
     )
     cli.add_argument(
-        "--legacy-paper", action="store_true",
-        help="Read older paper directories containing runs.jsonl",
-    )
-    cli.add_argument(
         "--plots", action="store_true", help="Write SVG figures using the analysis extra"
     )
     cli.add_argument("--scheme", choices=("prc", "synthid"))
@@ -476,7 +439,6 @@ def main():
     report(
         args.inputs,
         args.output,
-        legacy=args.legacy_paper,
         figures=args.plots,
         scheme=args.scheme,
         condition=args.condition,

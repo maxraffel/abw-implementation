@@ -90,10 +90,10 @@ class BenchmarkRuntime:
 
         self.attributes = AttributeExtractor(
             plan["vocabulary"], self.classifier, InnerProductCPRF(),
-            **({"cutoff": plan["cutoff"]} if plan["cutoff"] is not None else {}),
+            cutoff=plan["cutoff"],
         )
         self.formatted_prompts = {}
-        self.references = {}
+        self.baselines = {}
         self.shared_controls = {}
         self.set_seed(plan["seed"])
         with self.stage("model.load"):
@@ -148,6 +148,11 @@ class BenchmarkRuntime:
         return self.formatted_prompts[text]
 
     def scheme(self, point, options):
+        self.classifier.cache_size = point["classifier_cache_size"]
+        if point["classifier_cache_scope"] == "condition":
+            self.classifier.cache.clear()
+        while len(self.classifier.cache) > self.classifier.cache_size:
+            self.classifier.cache.popitem(last=False)
         if point["family"] == "prc":
             from attribute_based_watermarking.prc import (
                 PRCWatermark,
@@ -160,7 +165,7 @@ class BenchmarkRuntime:
                 watermark=PRCWatermark(
                     code=NativeLdpcPRC(point["code_length"]),
                     channel=RecordedPRCChannel(
-                        self, options, share_recovery=self.plan["suite"] == "paper",
+                        self, options, point=point,
                         start_token_id=point.get("prc_start_token_id"),
                     ),
                     config=PRCWatermarkConfig(
@@ -229,7 +234,7 @@ class BenchmarkRuntime:
     def token_ids(self, text):
         return self.model.encode(text, add_special_tokens=False)
 
-    def capture_references(self, texts, options):
+    def capture_baselines(self, texts, options):
         trials = self.metadata.context["trial_ids"]
         if "batch_index" in self.metadata.context:
             trials = [trials[self.metadata.context["batch_index"]]]
@@ -237,17 +242,18 @@ class BenchmarkRuntime:
             with self.metadata.scope(trial_id=trial):
                 response_id = self.metadata.record_response(
                     text,
-                    role="reference",
+                    role="baseline",
+                    baseline_source="generation_baseline",
                     requested_tokens=options.max_new_tokens,
                     tokenize=self.token_ids,
-                    tokenization_stage="reference_tokenization",
+                    tokenization_stage="baseline_tokenization",
                 )
-            self.references[trial] = text, response_id
+            self.baselines[trial] = text, response_id
 
     @staticmethod
     def raw_options(options, point):
         budget = options.max_new_tokens + point["raw_margin"]
-        return replace(options, max_new_tokens=budget, min_new_tokens=budget)
+        return replace(options, max_new_tokens=budget, min_new_tokens=point["raw_min_new_tokens"])
 
     def publish(self, raw_texts, options, role, raw_options):
         # Log every raw draw before stabilization can fail on an individual response.
@@ -283,7 +289,7 @@ class BenchmarkRuntime:
         return texts
 
     def controls(self, prompts, options, point):
-        exact = point["family"] == "prc" or point.get("publish_exact", False)
+        exact = point["publish_exact"]
         raw_options = self.raw_options(options, point) if exact else options
         texts = self.model.generate_batch(prompts, raw_options)
         return self.publish(texts, options, "control", raw_options) if exact else texts
@@ -293,8 +299,8 @@ def options_for(point):
     budget = point["token_budget"]
     return GenerationOptions(
         max_new_tokens=budget,
-        min_new_tokens=point.get("min_new_tokens", budget if point["exact"] else 0),
+        min_new_tokens=point["min_new_tokens"],
         temperature=point["temperature"],
         top_k=point["top_k"],
-        top_p=point.get("top_p", 0.95),
+        top_p=point["top_p"],
     )

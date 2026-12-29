@@ -3,12 +3,13 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from time import perf_counter_ns
 from uuid import uuid4
 
 from attribute_based_watermarking.metadata import MetadataRecorder, encode_json
 
-SCHEMA_VERSION = 1
-TERMINAL = {"complete", "complete_with_errors", "failed"}
+SCHEMA_VERSION = 3
+OUTCOMES = {"complete", "failed", "interrupted"}
 REFERENCES = {
     "stage": ("parent_stage_id", "response_id"),
     "timing": ("parent_stage_id", "response_id"),
@@ -59,10 +60,29 @@ class BundleWriter(MetadataRecorder):
         self.stream.flush()
 
     def __enter__(self):
+        self.started = perf_counter_ns()
         return self
 
-    def __exit__(self, *exc):
-        self.stream.close()
+    def __exit__(self, exc_type, exc, traceback):
+        try:
+            if self.sink_error is None:
+                status = "complete" if exc is None else "failed" if isinstance(exc, Exception) else "interrupted"
+                try:
+                    self.record(
+                        "run_end", status=status,
+                        error_type=exc_type.__name__ if exc_type else None,
+                        error_message=str(exc) if exc is not None else None,
+                        elapsed_ns=perf_counter_ns() - self.started,
+                    )
+                except BaseException:
+                    if exc is None:
+                        raise
+        finally:
+            try:
+                self.stream.close()
+            except OSError:
+                if exc is None and self.sink_error is None:
+                    raise
 
     def record_response(
         self,
@@ -75,11 +95,8 @@ class BundleWriter(MetadataRecorder):
         tokenization_stage="response_tokenization",
         **fields,
     ):
-        try:
+        with self.timing(tokenization_stage):
             token_ids = tokenize(text)
-        except Exception as exc:
-            self.record("error", stage=tokenization_stage, error_type=type(exc).__name__)
-            raise
         return self.record(
             "response",
             role=role,
@@ -132,17 +149,13 @@ def read_bundle(directory):
                     started.add(trial)
                 elif trial is not None and trial not in started:
                     raise ValueError(f"Unknown trial {trial}")
-                if kind == "trial_end":
-                    if (
-                        trial is None
-                        or trial in finished
-                        or event["status"] not in {"ok", "error"}
-                    ):
-                        raise ValueError(f"Invalid trial end {trial}")
+                if kind == "trial_complete":
+                    if trial is None or trial in finished:
+                        raise ValueError(f"Invalid trial completion {trial}")
                     finished.add(trial)
+                if kind in {"timing", "run_end"} and event["status"] not in OUTCOMES:
+                    raise ValueError("Invalid operation outcome")
                 if kind == "run_end":
-                    if event["status"] not in TERMINAL:
-                        raise ValueError("Invalid terminal status")
                     terminal = event
                 if any(item not in started for item in event.get("trial_ids", ())):
                     raise ValueError("Unknown trial in batch")
@@ -166,8 +179,89 @@ def read_bundle(directory):
                 raise ValueError(
                     f"{directory}/events.jsonl line {number}: {exc}"
                 ) from exc
-    if terminal and terminal["status"] != "failed" and planned - finished - inherited:
+    if terminal and terminal["status"] == "complete" and planned - finished - inherited:
         raise ValueError("Run marked complete with unfinished trials")
-    if terminal and terminal["completed_trials"] != len(planned & finished):
-        raise ValueError("Terminal trial count does not match events")
+    return manifest, events, truncated
+
+
+def failure_events(events):
+    """Return the innermost failed/interrupted operation of each run attempt."""
+    failures = {}
+    for event in events:
+        if event["kind"] not in {"timing", "run_end"} or event["status"] not in {"failed", "interrupted"}:
+            continue
+        source = event.get("source_run_id")
+        if source in failures:
+            continue
+        trials = event.get("trial_ids", [])
+        if event.get("trial_id") is not None:
+            trials = [event["trial_id"]]
+        elif trials and "batch_index" in event:
+            trials = [trials[event["batch_index"]]]
+        failures[source] = {**event, "trial_ids": trials}
+    return list(failures.values())
+
+
+def trial_outcomes(planned_ids, events):
+    """Derive disjoint outcomes from starts, successful completions, and failures.
+
+    Failed means affected by the recorded operation, not proven to have caused
+    a batch failure. Unfinished work without that evidence remains interrupted.
+    """
+    outcomes = dict.fromkeys(planned_ids, "not_started")
+    for event in events:
+        trial = event.get("trial_id")
+        if trial not in outcomes:
+            continue
+        if event["kind"] == "trial":
+            outcomes[trial] = "interrupted"
+        elif event["kind"] == "trial_complete":
+            outcomes[trial] = "complete"
+    for failure in failure_events(events):
+        if failure["status"] == "failed":
+            for trial in failure["trial_ids"]:
+                if outcomes.get(trial) == "interrupted":
+                    outcomes[trial] = "failed"
+    return outcomes
+
+
+def read_experiment(directory):
+    """Read effective trial observations across checkpoints; newer attempts win.
+
+    IDs remain local to source_run_id. Resolve shared response text before
+    filtering, since its original trial may have been superseded. Inherited
+    timings include only scalar trials or batches selected in their entirety.
+    """
+    manifest, events, truncated = read_bundle(directory)
+    responses = {}
+    for event in events:
+        event["source_run_id"] = manifest["run_id"]
+        if event["kind"] == "response":
+            if event.get("source_response_id"):
+                event["text"] = responses[event["source_response_id"]]["text"]
+            responses[event["id"]] = event
+    attempted = {event["trial_id"] for event in events if event["kind"] == "trial"}
+    inherited = set(manifest.get("inherited_completed", [])) - attempted
+    if inherited:
+        parent = Path(directory) / "parents" / manifest["parent_run_id"]
+        _, previous, parent_truncated = read_experiment(parent)
+        completed = {
+            trial for trial, status in trial_outcomes(manifest["planned_ids"], previous).items()
+            if status == "complete"
+        }
+        if inherited - completed:
+            raise ValueError("Inherited trials are missing from parent observations")
+        sources = {
+            event["source_run_id"] for event in previous
+            if event["kind"] == "trial" and event["trial_id"] in inherited
+        }
+        previous = [
+            event for event in previous
+            if event.get("trial_id") in inherited
+            or (event.get("trial_ids") and set(event["trial_ids"]) <= inherited)
+            or (event["kind"] in {"environment", "configuration"}
+                and event["source_run_id"] in sources)
+        ]
+        events = previous + events
+        truncated = truncated or parent_truncated
     return manifest, events, truncated
