@@ -136,10 +136,11 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         options: GenerationOptions,
         *,
         watermarking_config: Any | None = None,
+        logits_processor: Any | None = None,
     ) -> str:
         encoded = self.tokenizer(prompt, return_tensors="pt").to(self.device)
         prompt_length = int(encoded["input_ids"].shape[1])
-        output = self._generate_ids(encoded, options, watermarking_config)
+        output = self._generate_ids(encoded, options, watermarking_config, logits_processor)
         return self.decode(output[0, prompt_length:].tolist())
 
     def _generate_ids(
@@ -147,6 +148,7 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         encoded: Any,
         options: GenerationOptions,
         watermarking_config: Any | None,
+        logits_processor: Any | None = None,
     ) -> Tensor:
         import torch
 
@@ -164,6 +166,8 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         }
         if watermarking_config is not None:
             kwargs["watermarking_config"] = watermarking_config
+        if logits_processor is not None:
+            kwargs["logits_processor"] = logits_processor
         with torch.no_grad():
             return self.model.generate(**encoded, **kwargs)
 

@@ -21,10 +21,16 @@ models = [
 prc = [
     "prc_native",
 ]
+greenlist = [
+    "torch>=2.4",
+    "transformers>=4.46",
+    "scipy>=1.11",
+]
 full = [
     "torch>=2.4",
     "transformers>=4.46",
     "prc_native",
+    "scipy>=1.11",
 ]
 
 [tool.uv.sources]

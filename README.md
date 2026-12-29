@@ -1,6 +1,6 @@
 # Attribute-Based Watermarking
 
-Research implementations of attribute-gated text watermarking. PRC and SynthID
+Research implementations of attribute-gated text watermarking. PRC, SynthID, and KGW
 share an interface for generating text and issuing detection keys constrained
 to a set of required topics.
 
@@ -40,7 +40,7 @@ Run the native unit tests with `cargo test --locked --manifest-path native/prc/C
 - `attribute_watermark.py`: `AttributeWatermarkBase` and the concrete
   `AttributeBasedWatermark` connector.
 - `configuration.py`: component descriptions and `WatermarkKey` envelopes.
-- `prc/` and `synthid/`: regular watermark implementations and their components.
+- `prc/`, `synthid/`, and `greenlist/`: regular watermark implementations and their components.
 - `attributes/`, `constraints/`, and `models/`: independent supporting components.
 
 Shared types and main contracts are exported from `attribute_based_watermarking`.
@@ -52,8 +52,8 @@ Baseline-generation methods are `generate_baseline` and
 
 ## Regular watermarks and attribute integration
 
-`Watermark` is the shared parent of `PRCWatermark` and `SynthIDWatermark`.
-Both accept one pseudorandom byte key in `generate(key, prompt)` and
+`Watermark` is the shared parent of `PRCWatermark`, `SynthIDWatermark`, and
+`GreenlistWatermark`. All accept one pseudorandom byte key in `generate(key, prompt)` and
 `detect(key, text)` and derive their internal keys themselves. Use `keygen()`
 to create a regular watermark key. Regular generation does not classify text
 or generate a baseline for attribute extraction.
@@ -77,11 +77,43 @@ regular watermark. Batch methods accept one byte key per input, allowing the
 connector to preserve SynthID's batched model calls.
 
 Use `AttributeBasedWatermark(attributes=attributes, watermark=watermark)` for
-either family. Pass backend, code, channel, and watermark configuration to the
+any family. Pass backend, code, channel, and watermark configuration to the
 regular watermark constructor. The former family-specific attribute scheme
 classes have been removed. Existing detection bundles retain their configuration
 format and key envelopes. Access PRC output length through
 `scheme.watermark.required_output_tokens`.
+
+### KGW greenlist watermark
+
+`GreenlistWatermark` wraps the KGW authors' extended processor and detector at
+commit `82922516930c02f8aa322765defdb5863d07a00e`. Install the `greenlist` extra
+(or `full`) for Torch, Transformers, and SciPy.
+
+```python
+from attribute_based_watermarking.greenlist import GreenlistWatermark
+
+watermark = GreenlistWatermark(language_model)
+scheme = AttributeBasedWatermark(attributes=attributes, watermark=watermark)
+```
+
+Defaults follow the authors' recommendations: SelfHash, `gamma=0.25`,
+`delta=2.0`, and repeated n-grams counted once. `DetectionResult.score` is the
+KGW z-score; detection requires a score strictly greater than 4 by default.
+`GreenlistWatermarkConfig` also supports `lefthash` for the original one-token
+context scheme. Byte keys are expanded into the KGW hash key using the shared
+domain-separated key helper. Generation applies the authors' logits processor
+before temperature, top-k, and top-p. Batches use ordered scalar calls.
+
+```sh
+uv run --extra greenlist python examples/run_watermarks.py --scheme greenlist
+```
+
+SelfHash prompts need at least four tokens of context. Detection needs at least
+five published tokens and uses only the tokenizer, not model weights. Preserve
+the same Torch RNG device type, compatible library versions, tokenizer revision,
+and watermark settings for generation and detection. Optional KGW text
+normalizers are disabled. Attribute drift between the baseline and watermarked
+response can change the extracted key, as with the other watermark families.
 
 ## Attribute watermark API
 
@@ -476,6 +508,10 @@ runtime available for inspection and explicit recovery. No paid runtime is
 allocated by the supervisor's unit tests.
 
 ## Third-party components
+
+- KGW's Apache-2.0 extended implementation and hashing helpers are vendored under
+  `greenlist/_kgw/`, with the upstream license, source hashes, and local changes
+  recorded in [NOTICE.md](src/attribute_based_watermarking/greenlist/_kgw/NOTICE.md).
 
 - The native Rust extension retains the Cloudflare Research copyright headers. Its `LdpcCode` instances own their code parameters. Import PEM keys using the original settings because the PEM format omits them. [MIT-licensed Cloudflare PRC implementation](https://github.com/cloudflareresearch/poc-watermark/tree/main/prc)
 - The SynthID adapter calls the implementation shipped by Hugging Face Transformers, which is based on Google DeepMind's Apache-2.0 SynthID Text reference implementation.

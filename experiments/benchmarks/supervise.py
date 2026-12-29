@@ -29,7 +29,7 @@ def save(path, value):
 def snapshot(destination):
     """Include source and prompt libraries, never local artifacts or credentials."""
     with tarfile.open(destination, "w:gz") as archive:
-        for directory, suffixes in (("src", {".py"}), ("experiments", {".py", ".json"}),
+        for directory, suffixes in (("src", {".py", ".md"}), ("experiments", {".py", ".json"}),
                                     ("native/prc", {".rs", ".toml", ".lock"})):
             for path in sorted((ROOT / directory).rglob("*")):
                 relative = path.relative_to(ROOT)
