@@ -271,6 +271,7 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
 class _CachedTokenBatch:
     """Left-padded causal prediction with separate, append-only KV state per batch.
 
+    Paused rows append masked cache slots and retain their last predictions.
     A rewind, replacement, or change in row count discards the cache and prefills
     the supplied contexts together. Padding never advances logical token positions.
     """
@@ -295,11 +296,15 @@ class _CachedTokenBatch:
         if rows != self.rows:
             append = (self.past is not None and self.rows is not None
                       and len(rows) == len(self.rows)
-                      and all(len(row) == len(old) + 1 and row[:-1] == old
+                      and all(row == old or (len(row) == len(old) + 1 and row[:-1] == old)
                               for row, old in zip(rows, self.rows, strict=True)))
             if append:
-                ids = torch.tensor([[row[-1]] for row in rows], dtype=torch.long, device=lm.device)
-                mask = torch.cat([self.mask, torch.ones_like(ids)], dim=1)
+                advanced = torch.tensor([[row != old] for row, old in zip(rows, self.rows, strict=True)],
+                                        dtype=torch.bool, device=lm.device)
+                ids = torch.tensor([[row[-1] if row != old else (lm.tokenizer.pad_token_id or 0)]
+                                    for row, old in zip(rows, self.rows, strict=True)],
+                                   dtype=torch.long, device=lm.device)
+                mask = torch.cat([self.mask, advanced.long()], dim=1)
                 positions = mask.long().cumsum(-1)[:, -1:] - 1
             else:
                 width = max(map(len, rows))
@@ -322,5 +327,6 @@ class _CachedTokenBatch:
             self.past = output.past_key_values
             self.mask = mask
             self.rows = rows
-            self.logits = output.logits[:, -1, :].float()
+            logits = output.logits[:, -1, :].float()
+            self.logits = torch.where(advanced, logits, self.logits) if append else logits
         return lm._next_token_distribution(self.logits, options)
