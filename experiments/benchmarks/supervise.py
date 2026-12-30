@@ -29,7 +29,7 @@ def save(path, value):
 def snapshot(destination):
     """Include source and prompt libraries, never local artifacts or credentials."""
     with tarfile.open(destination, "w:gz") as archive:
-        for directory, suffixes in (("src", {".py", ".md"}), ("experiments", {".py", ".json"}),
+        for directory, suffixes in (("src", {".py", ".md"}), ("tests", {".py"}), ("experiments", {".py", ".json"}),
                                     ("native/prc", {".rs", ".toml", ".lock"})):
             for path in sorted((ROOT / directory).rglob("*")):
                 relative = path.relative_to(ROOT)
@@ -60,6 +60,8 @@ def worker(config_path):
                 archive.extractall(checkout, filter="data")
             env = os.environ.copy()
             env["PYTHONPATH"] = str(checkout / "src")
+            env["PATH"] = str(Path.home() / ".cargo/bin") + os.pathsep + env["PATH"]
+            env.update(USE_TF="0", USE_FLAX="0", TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="2")
             def run(command):
                 subprocess.run(command, cwd=checkout, env=env, stdout=log,
                                stderr=subprocess.STDOUT, check=True)
