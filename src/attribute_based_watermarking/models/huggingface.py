@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from inspect import signature
 from typing import TYPE_CHECKING, Any
 
 from attribute_based_watermarking.types import GenerationOptions
@@ -220,8 +221,12 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         import torch
 
         ids = torch.tensor([list(input_ids)], dtype=torch.long, device=self.device)
+        model = self.model
+        forward_options = {"use_cache": False}
+        if "logits_to_keep" in signature(model.forward).parameters:
+            forward_options["logits_to_keep"] = 1
         with torch.no_grad():
-            logits = self.model(input_ids=ids).logits[0, -1, :].float()
+            logits = model(input_ids=ids, **forward_options).logits[0, -1, :].float()
         return self._next_token_distribution(logits, options)
 
     @staticmethod

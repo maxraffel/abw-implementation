@@ -161,3 +161,36 @@ class BenchmarkGreenlistTests(unittest.TestCase):
                 prefixes[i:i+1], torch.zeros(1, 32)) for i, key in enumerate(keys)
         ])
         self.assertTrue(torch.equal(actual, expected))
+
+    @unittest.skipUnless(all(find_spec(name) for name in ("torch", "transformers")),
+                         "optional model dependencies not installed")
+    def test_prc_last_token_distribution_matches_full_prefix_projection(self):
+        from inspect import signature
+        from unittest.mock import patch
+        import torch
+        from attribute_based_watermarking import GenerationOptions
+        from test_batching import HuggingFaceBatchTests
+
+        fixture = HuggingFaceBatchTests()
+        fixture.setUp()
+        model = fixture.lm.model
+        ids = [3, 4, 5, 6, 7]
+        options = GenerationOptions(top_k=0, top_p=1)
+        with torch.no_grad():
+            expected = fixture.lm._next_token_distribution(
+                model(input_ids=torch.tensor([ids]), use_cache=False).logits[0, -1].float(), options,
+            )
+        original = model.forward
+        calls = []
+
+        def forward(*args, **kwargs):
+            calls.append(kwargs)
+            return original(*args, **kwargs)
+
+        forward.__signature__ = signature(original)
+        with patch.object(model, "forward", forward):
+            actual = fixture.lm.next_token_probabilities(ids, options)
+        torch.testing.assert_close(actual, expected)
+        self.assertFalse(calls[0]["use_cache"])
+        if "logits_to_keep" in signature(original).parameters:
+            self.assertEqual(calls[0]["logits_to_keep"], 1)
