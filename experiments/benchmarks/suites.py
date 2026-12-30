@@ -113,7 +113,7 @@ EXECUTION_FIELDS = (
 
 def resolve(args):
     suite = args.suite
-    families = ["greenlist", "synthid", "prc"] if args.scheme == "all" else [args.scheme]
+    families = ["synthid", "prc"] if args.scheme == "all" else [args.scheme]
     if suite.startswith("synthid-"):
         if args.scheme not in ("all", "synthid"):
             raise ValueError(f"{suite} requires SynthID")
@@ -180,10 +180,6 @@ def resolve(args):
         "warmup_cases": 1,
         "independent_keys": False,
         "calibration_repeats": 0,
-        "greenlist_gamma": 0.25,
-        "greenlist_delta": 2.0,
-        "greenlist_seeding": "selfhash",
-        "greenlist_threshold": 4.0,
     }
     if suite == "comparison":
         defaults.update(
@@ -419,7 +415,7 @@ def resolve(args):
             if args.share_synthid_paper_samples is not None:
                 point["share_samples_across_views"] = args.share_synthid_paper_samples
         point["generation_implementation"] = {
-            "prc": "scalar_loop", "synthid": "model_batch", "greenlist": "model_batch",
+            "prc": "scalar_loop", "synthid": "model_batch",
         }[point["family"]]
         point["required_watermarked_tokens"] = (
             point["burn_in"] + point["code_length"] * point["redundancy"]
@@ -467,15 +463,6 @@ def resolve(args):
             point["depth"] = args.synthid_depth
         if args.synthid_threshold is not None:
             point["threshold"] = args.synthid_threshold
-        for field in ("greenlist_gamma", "greenlist_delta", "greenlist_seeding", "greenlist_threshold"):
-            if (value := getattr(args, field, None)) is not None:
-                point[field] = value
-        if point["family"] == "greenlist":
-            from attribute_based_watermarking.greenlist import GreenlistWatermarkConfig
-            GreenlistWatermarkConfig(
-                gamma=point["greenlist_gamma"], delta=point["greenlist_delta"],
-                seeding_scheme=point["greenlist_seeding"], z_threshold=point["greenlist_threshold"],
-            )
         if point["independent_keys"] and point["key_group_size"] != 1:
             raise ValueError("Independent-key batches require key_group_size=1")
         if not 0 <= point["calibration_repeats"] <= point["repeats"]:

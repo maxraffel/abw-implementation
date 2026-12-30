@@ -1,7 +1,7 @@
 """Compare fixed operating points and calibration-frozen held-out decisions."""
 
 import argparse
-from bisect import bisect_left, bisect_right
+from bisect import bisect_left
 from collections import defaultdict
 import csv
 import json
@@ -11,18 +11,17 @@ from pathlib import Path
 from .bundle import read_experiment, trial_outcomes
 
 
-def fit_threshold(positives, non_targets, controls, *, strict=False):
+def fit_threshold(positives, non_targets, controls):
     groups = [sorted(values) for values in (positives, non_targets, controls)]
     if any(not values for values in groups):
         raise ValueError("Calibration needs intended, non-target, and control scores")
     candidates = sorted(set(value for values in groups for value in values))
     candidates = [math.nextafter(candidates[0], -math.inf), *candidates,
                   math.nextafter(candidates[-1], math.inf)]
-    split = bisect_right if strict else bisect_left
 
     def quality(cutoff):
         tpr, non_target_fpr, control_fpr = [
-            (len(values) - split(values, cutoff)) / len(values) for values in groups
+            (len(values) - bisect_left(values, cutoff)) / len(values) for values in groups
         ]
         balanced = (tpr + 1 - (non_target_fpr + control_fpr) / 2) / 2
         return balanced, -control_fpr, -non_target_fpr, -cutoff
@@ -33,7 +32,7 @@ def fit_threshold(positives, non_targets, controls, *, strict=False):
 def detector_fields(family):
     if family == "synthid":
         return {"mean": "score", "weighted_mean": "weighted_mean_score"}
-    return {"z_score": "score"} if family == "greenlist" else {"native": None}
+    return {"native": None}
 
 
 def calibration(manifest, events, family, condition):
@@ -61,9 +60,8 @@ def calibration(manifest, events, family, condition):
             category = ("controls" if event["baseline_source"] != "watermarked" else
                         "positives" if event["policy"] in trial["targets"] else "non_targets")
             groups[category].append(event[field])
-        strict = family == "greenlist"
-        cutoff = fit_threshold(groups["positives"], groups["non_targets"], groups["controls"], strict=strict)
-        result[name] = {"threshold": cutoff, "calibration_pairs": expected, "operator": ">" if strict else ">="}
+        cutoff = fit_threshold(groups["positives"], groups["non_targets"], groups["controls"])
+        result[name] = {"threshold": cutoff, "calibration_pairs": expected, "operator": ">="}
     return result
 
 
@@ -88,7 +86,7 @@ def summarize(paths, output):
                 if frozen != calibration(manifest, events, family, condition):
                     raise ValueError("Frozen thresholds differ from calibration-only selection")
             for name, field in detector_fields(family).items():
-                fixed = point["greenlist_threshold"] if family == "greenlist" else point["threshold"]
+                fixed = point["threshold"]
                 configurations = [("fixed_all", set(trials), fixed)]
                 if frozen and point["calibration_repeats"] < point["repeats"]:
                     configurations.append(("calibrated_heldout", {t for t, e in trials.items()
@@ -105,13 +103,13 @@ def summarize(paths, output):
                         if event.get("name") == "original_key_detection":
                             payload = event["payload"]
                             accepted = (payload["detected"] if field is None else
-                                        payload[field] > cutoff if family == "greenlist" else payload[field] >= cutoff)
+                                        payload[field] >= cutoff)
                             observations["original_key"].append(accepted)
                             continue
                         if event["kind"] != "detection":
                             continue
                         accepted = (event["detected"] if field is None else
-                                    event[field] > cutoff if family == "greenlist" else event[field] >= cutoff)
+                                    event[field] >= cutoff)
                         source, policy = event["baseline_source"], event["policy"]
                         category = ("baseline_open" if not policy else "baseline_attribute") if source != "watermarked" else (
                             "watermarked_open" if not policy else "intended" if policy in trial["targets"] else "non_target")

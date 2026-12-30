@@ -73,7 +73,7 @@ def worker(config_path):
             exports.mkdir(parents=True, exist_ok=False, mode=0o700)
             if config["setup"]:
                 run(["bash", str(base / "setup.sh")])
-            run([sys.executable, "-m", "pip", "install", ".[greenlist]", "accelerate>=0.34"])
+            run([sys.executable, "-m", "pip", "install", ".[models]", "accelerate>=0.34"])
             from_args = config["run_args"]
             # Let the existing plan parser decide which native dependencies are needed.
             plan_code = ("from experiments.benchmarks.run import parser; "

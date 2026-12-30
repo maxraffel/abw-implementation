@@ -286,8 +286,7 @@ def collect_tables(manifest, events, truncated):
                     "prompts": [case["prompt"] for case in point["cases"]],
                     "options": config.get("options"),
                     "execution": config.get("execution"),
-                    "threshold": (point["threshold"] if scheme == "synthid" else
-                                  point["greenlist_threshold"] if scheme == "greenlist" else None),
+                    "threshold": point["threshold"] if scheme == "synthid" else None,
                 }
             )
     if plan["suite"] in {"paper", "comparison"}:

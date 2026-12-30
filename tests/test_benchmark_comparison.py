@@ -1,4 +1,4 @@
-"""Greenlist planning and standardized independent-key comparison collection."""
+"""Standardized independent-key comparison planning and collection."""
 
 from pathlib import Path
 from importlib.util import find_spec
@@ -18,11 +18,11 @@ from helpers import FakeSynthIDBackend
 from test_benchmark_bundles import FakeRuntime
 
 
-class BenchmarkGreenlistTests(unittest.TestCase):
+class BenchmarkComparisonTests(unittest.TestCase):
     def test_comparison_matches_historical_protocol_and_all_families(self):
         plan = resolve(parser().parse_args(["plan", "--suite", "comparison"]))
-        self.assertEqual(len(planned_ids(plan)), 1152)
-        self.assertEqual([p["family"] for p in plan["points"]], ["greenlist", "synthid", "prc"])
+        self.assertEqual(len(planned_ids(plan)), 768)
+        self.assertEqual([p["family"] for p in plan["points"]], ["synthid", "prc"])
         for point in plan["points"]:
             self.assertEqual((point["repeats"], point["calibration_repeats"]), (128, 32))
             self.assertEqual((point["token_budget"], point["raw_min_new_tokens"]), (400, 464))
@@ -32,10 +32,6 @@ class BenchmarkGreenlistTests(unittest.TestCase):
             alone = resolve(parser().parse_args(["plan", "--suite", "comparison", "--scheme", point["family"]]))
             self.assertEqual(alone["points"], [point])
         self.assertEqual(plan["model_revision"], "a09a35458c702b33eeacc393d103063234e8bc28")
-        point = resolve(parser().parse_args(["plan", "--suite", "generic", "--scheme", "greenlist"]))["points"][0]
-        self.assertEqual(point["greenlist_threshold"], 4.0)
-        with self.assertRaises(ValueError):
-            resolve(parser().parse_args(["plan", "--suite", "synthid-study", "--scheme", "greenlist"]))
 
     def test_independent_batches_freeze_before_evaluation_and_keep_row_keys(self):
         batches = []
@@ -127,40 +123,6 @@ class BenchmarkGreenlistTests(unittest.TestCase):
     def test_calibration_threshold_separates_signal_from_controls(self):
         cutoff = fit_threshold([0.8, 0.9], [0.4, 0.5], [0.3, 0.4])
         self.assertTrue(0.5 < cutoff <= 0.8)
-
-    @unittest.skipUnless(all(find_spec(name) for name in ("torch", "transformers", "scipy")),
-                         "optional model dependencies not installed")
-    def test_greenlist_batches_use_one_model_call_with_separate_row_keys(self):
-        from types import SimpleNamespace
-        from unittest.mock import Mock, patch
-        import torch
-        from attribute_based_watermarking.greenlist import GreenlistWatermarkConfig
-        from experiments.benchmarks.adapters import RecordedGreenlistWatermark
-        from test_batching import HuggingFaceBatchTests
-
-        fixture = HuggingFaceBatchTests()
-        fixture.setUp()
-        fixture.lm.requested_device = "cpu"
-        recorder = MetadataRecorder()
-        runtime = SimpleNamespace(model=fixture.lm, metadata=recorder, stage=recorder.timing,
-                                  capture_baselines=Mock())
-        point = resolve(parser().parse_args(["plan", "--suite", "generic", "--scheme", "greenlist"]))["points"][0]
-        point.update(publish_exact=False, original_key_diagnostic=False)
-        watermark = RecordedGreenlistWatermark(runtime, point,
-                    config=GreenlistWatermarkConfig(seeding_scheme="lefthash"))
-        keys = [b"first", b"second"]
-        with patch.object(fixture.lm.model, "generate", wraps=fixture.lm.model.generate) as generate:
-            outputs = watermark.generate_batch(keys, ["3 4", "5 6 7 8"], options=fixture.options)
-        self.assertEqual(generate.call_count, 1)
-        self.assertEqual(len(outputs), 2)
-        processor = generate.call_args.kwargs["logits_processor"][0]
-        prefixes = torch.tensor([[0, 0, 3, 4], [5, 6, 7, 8]])
-        actual = processor(prefixes, torch.zeros(2, 32))
-        expected = torch.cat([
-            watermark._upstream().WatermarkLogitsProcessor(**watermark._settings(key))(
-                prefixes[i:i+1], torch.zeros(1, 32)) for i, key in enumerate(keys)
-        ])
-        self.assertTrue(torch.equal(actual, expected))
 
     @unittest.skipUnless(all(find_spec(name) for name in ("torch", "transformers")),
                          "optional model dependencies not installed")

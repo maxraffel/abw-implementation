@@ -1,6 +1,6 @@
 # Attribute-Based Watermarking
 
-Research implementations of attribute-gated text watermarking. PRC, SynthID, and KGW
+Research implementations of attribute-gated text watermarking. PRC and SynthID
 share an interface for generating text and issuing detection keys constrained
 to a set of required topics.
 
@@ -40,7 +40,7 @@ Run the native unit tests with `cargo test --locked --manifest-path native/prc/C
 - `attribute_watermark.py`: `AttributeWatermarkBase` and the concrete
   `AttributeBasedWatermark` connector.
 - `configuration.py`: component descriptions and `WatermarkKey` envelopes.
-- `prc/`, `synthid/`, and `greenlist/`: regular watermark implementations and their components.
+- `prc/` and `synthid/`: regular watermark implementations and their components.
 - `attributes/`, `constraints/`, and `models/`: independent supporting components.
 
 Shared types and main contracts are exported from `attribute_based_watermarking`.
@@ -52,8 +52,8 @@ Baseline-generation methods are `generate_baseline` and
 
 ## Regular watermarks and attribute integration
 
-`Watermark` is the shared parent of `PRCWatermark`, `SynthIDWatermark`, and
-`GreenlistWatermark`. All accept one pseudorandom byte key in `generate(key, prompt)` and
+`Watermark` is the shared parent of `PRCWatermark` and `SynthIDWatermark`.
+Both accept one pseudorandom byte key in `generate(key, prompt)` and
 `detect(key, text)` and derive their internal keys themselves. Use `keygen()`
 to create a regular watermark key. Regular generation does not classify text
 or generate a baseline for attribute extraction.
@@ -82,38 +82,6 @@ regular watermark constructor. The former family-specific attribute scheme
 classes have been removed. Existing detection bundles retain their configuration
 format and key envelopes. Access PRC output length through
 `scheme.watermark.required_output_tokens`.
-
-### KGW greenlist watermark
-
-`GreenlistWatermark` wraps the KGW authors' extended processor and detector at
-commit `82922516930c02f8aa322765defdb5863d07a00e`. Install the `greenlist` extra
-(or `full`) for Torch, Transformers, and SciPy.
-
-```python
-from attribute_based_watermarking.greenlist import GreenlistWatermark
-
-watermark = GreenlistWatermark(language_model)
-scheme = AttributeBasedWatermark(attributes=attributes, watermark=watermark)
-```
-
-Defaults follow the authors' recommendations: SelfHash, `gamma=0.25`,
-`delta=2.0`, and repeated n-grams counted once. `DetectionResult.score` is the
-KGW z-score; detection requires a score strictly greater than 4 by default.
-`GreenlistWatermarkConfig` also supports `lefthash` for the original one-token
-context scheme. Byte keys are expanded into the KGW hash key using the shared
-domain-separated key helper. Generation applies the authors' logits processor
-before temperature, top-k, and top-p. Batches use ordered scalar calls.
-
-```sh
-uv run --extra greenlist python examples/run_watermarks.py --scheme greenlist
-```
-
-SelfHash prompts need at least four tokens of context. Detection needs at least
-five published tokens and uses only the tokenizer, not model weights. Preserve
-the same Torch RNG device type, compatible library versions, tokenizer revision,
-and watermark settings for generation and detection. Optional KGW text
-normalizers are disabled. Attribute drift between the baseline and watermarked
-response can change the extracted key, as with the other watermark families.
 
 ## Attribute watermark API
 
@@ -233,18 +201,12 @@ tokenizer library versions. Detection can run offline without model weights.
 
 ## Benchmarks
 
-Greenlist is available through `--scheme greenlist` and included in `--scheme all`.
-Its benchmark adapter batches distinct KGW keys per row and applies the authors'
-logits processor before temperature and sampling filters.
-
 The `comparison` suite reproduces the protocol of the last large SynthID essay
 run: pinned Qwen2.5-7B and BGE checkpoints, the same three combined-topic prompts,
 128 fresh independent-key pairs per prompt and scheme, 400 published tokens,
-top-k 40, top-p 0.95, and temperature 1. Baselines, SynthID, and Greenlist use
+top-k 40, top-p 0.95, and temperature 1. Baselines and SynthID use
 464-token raw draws; PRC emits its fixed 400-token burn-in and codeword directly.
-SynthID depth
-is 23; Greenlist defaults to SelfHash, gamma 0.25, delta 2, and z > 4; PRC uses
-a 100-token burn-in and a 100-bit code repeated three times. The PRC context
+SynthID depth is 23; PRC uses a 100-token burn-in and a 100-bit code repeated three times. The PRC context
 start is explicitly Qwen's token 151645. Every pair is scored under the five
 singleton policies and the unconstrained policy. Generation baselines serve as
 paired unwatermarked controls. Original embedding-key diagnostics are retained.
@@ -547,10 +509,6 @@ runtime available for inspection and explicit recovery. No paid runtime is
 allocated by the supervisor's unit tests.
 
 ## Third-party components
-
-- KGW's Apache-2.0 extended implementation and hashing helpers are vendored under
-  `greenlist/_kgw/`, with the upstream license, source hashes, and local changes
-  recorded in [NOTICE.md](src/attribute_based_watermarking/greenlist/_kgw/NOTICE.md).
 
 - The native Rust extension retains the Cloudflare Research copyright headers. Its `LdpcCode` instances own their code parameters. Import PEM keys using the original settings because the PEM format omits them. [MIT-licensed Cloudflare PRC implementation](https://github.com/cloudflareresearch/poc-watermark/tree/main/prc)
 - The SynthID adapter calls the implementation shipped by Hugging Face Transformers, which is based on Google DeepMind's Apache-2.0 SynthID Text reference implementation.

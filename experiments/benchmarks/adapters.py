@@ -7,8 +7,6 @@ from attribute_based_watermarking import get_metadata
 from attribute_based_watermarking.attributes import BGERerankerClassifier, KeywordClassifier
 from attribute_based_watermarking.prc import BalancedPartitionChannel
 from attribute_based_watermarking.prc import PRCWatermark
-from attribute_based_watermarking.greenlist import GreenlistWatermark
-from attribute_based_watermarking.types import GeneratedText
 from attribute_based_watermarking.synthid import TransformersSynthIDBackend
 from attribute_based_watermarking.synthid.scoring import mean_score, weighted_mean_score
 
@@ -121,58 +119,6 @@ class RecordedPRCWatermark(PRCWatermark):
         result = super().generate(key, prompt, options=options)
         record_original_key(self.runtime, self.point, self, key, result.text)
         return result
-
-
-class _PerRowGreenlistProcessor:
-    def __init__(self, processors):
-        self.processors = processors
-
-    def __call__(self, input_ids, scores):
-        import torch
-        if len(scores) != len(self.processors):
-            raise ValueError("Expected one KGW processor per batch row")
-        return torch.cat([
-            processor(input_ids[i:i + 1], scores[i:i + 1])
-            for i, processor in enumerate(self.processors)
-        ])
-
-
-class RecordedGreenlistWatermark(GreenlistWatermark):
-    def __init__(self, runtime, point, **kwargs):
-        super().__init__(runtime.model, **kwargs)
-        self.runtime, self.point = runtime, point
-
-    def _texts(self, prompts, options, keys=None):
-        raw = self.runtime.raw_options(options, self.point) if self.point["publish_exact"] else options
-        processors = None if keys is None else [_PerRowGreenlistProcessor([
-            self._upstream().WatermarkLogitsProcessor(**self._settings(key)) for key in keys
-        ])]
-        role = "baseline" if keys is None else "watermarked"
-        with self.runtime.stage(f"greenlist.{role}_generate"):
-            texts = self.language_model.generate_batch(prompts, raw, logits_processor=processors)
-        if self.point["publish_exact"]:
-            texts = self.runtime.publish(texts, options, role, raw)
-        if keys is None:
-            self.runtime.capture_baselines(texts, options)
-        else:
-            for index, (key, text) in enumerate(zip(keys, texts, strict=True)):
-                with self.runtime.metadata.scope(batch_index=index):
-                    record_original_key(self.runtime, self.point, self, key, text)
-        return texts
-
-    def generate_baseline(self, prompt, *, options):
-        return self._texts([prompt], options)[0]
-
-    def generate_baseline_batch(self, prompts, *, options):
-        return self._texts(prompts, options) if prompts else []
-
-    def generate(self, key, prompt, *, options):
-        return self.generate_batch([key], [prompt], options=options)[0]
-
-    def generate_batch(self, keys, prompts, *, options):
-        if len(keys) != len(prompts):
-            raise ValueError("Expected one KGW key per prompt")
-        return [GeneratedText(text) for text in self._texts(prompts, options, keys)] if prompts else []
 
 
 class RecordedSynthIDBackend(TransformersSynthIDBackend):

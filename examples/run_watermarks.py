@@ -1,4 +1,4 @@
-"""Run PRC, SynthID, and KGW through the shared attribute watermark connector."""
+"""Run PRC and SynthID through the shared attribute watermark connector."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from attribute_based_watermarking.attributes import (
     KeywordClassifier,
 )
 from attribute_based_watermarking.constraints import InnerProductCPRF
-from attribute_based_watermarking.greenlist import GreenlistWatermark, GreenlistWatermarkConfig
 from attribute_based_watermarking.models import HuggingFaceLanguageModel
 from attribute_based_watermarking.prc import (
     BalancedPartitionChannel,
@@ -29,7 +28,7 @@ from attribute_based_watermarking.synthid import (
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--scheme", choices=("prc", "synthid", "greenlist", "all"), default="all")
+    parser.add_argument("--scheme", choices=("prc", "synthid", "all"), default="all")
     parser.add_argument("--model", default="distilgpt2")
     parser.add_argument(
         "--model-revision",
@@ -56,10 +55,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--burn-in", type=int, default=50)
     parser.add_argument("--synthid-depth", type=int, default=28)
     parser.add_argument("--synthid-threshold", type=float, default=0.52)
-    parser.add_argument("--greenlist-gamma", type=float, default=0.25)
-    parser.add_argument("--greenlist-delta", type=float, default=2.0)
-    parser.add_argument("--greenlist-seeding", choices=("selfhash", "lefthash"), default="selfhash")
-    parser.add_argument("--greenlist-threshold", type=float, default=4.0)
     return parser.parse_args()
 
 
@@ -109,20 +104,6 @@ def main() -> int:
                 config=SynthIDWatermarkConfig(
                     depth=args.synthid_depth,
                     detection_threshold=args.synthid_threshold,
-                ),
-            ),
-        )
-
-    if args.scheme in ("greenlist", "all"):
-        schemes["greenlist"] = AttributeBasedWatermark(
-            attributes=attributes,
-            watermark=GreenlistWatermark(
-                language_model,
-                config=GreenlistWatermarkConfig(
-                    gamma=args.greenlist_gamma,
-                    delta=args.greenlist_delta,
-                    seeding_scheme=args.greenlist_seeding,
-                    z_threshold=args.greenlist_threshold,
                 ),
             ),
         )

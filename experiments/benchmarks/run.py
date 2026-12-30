@@ -562,7 +562,7 @@ def parser():
     cli.add_argument(
         "--experiment", choices=("all", "matrix", "fpr", "tpr", "timing"), default="all"
     )
-    cli.add_argument("--scheme", choices=("all", "prc", "synthid", "greenlist"), default="all")
+    cli.add_argument("--scheme", choices=("all", "prc", "synthid"), default="all")
     cli.add_argument(
         "--cases", type=int, help="Cap prompt cases per condition in library order"
     )
@@ -617,10 +617,6 @@ def parser():
         cli.add_argument(f"--{name}", action=argparse.BooleanOptionalAction, default=None, help=description)
     cli.add_argument("--synthid-depth", type=int)
     cli.add_argument("--synthid-threshold", type=float)
-    cli.add_argument("--greenlist-gamma", type=float)
-    cli.add_argument("--greenlist-delta", type=float)
-    cli.add_argument("--greenlist-seeding", choices=("selfhash", "lefthash"))
-    cli.add_argument("--greenlist-threshold", type=float)
     cli.add_argument(
         "--prc-start-token-id", type=int,
         help="Explicit PRC context start token for tokenizers without a BOS token",

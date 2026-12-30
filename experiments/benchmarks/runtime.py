@@ -20,7 +20,6 @@ from .adapters import (
     RecordedKeywordClassifier,
     RecordedPRCChannel,
     RecordedSynthIDBackend,
-    RecordedGreenlistWatermark,
     RecordedPRCWatermark,
 )
 
@@ -171,17 +170,6 @@ class BenchmarkRuntime:
                     ),
                     config=PRCWatermarkConfig(
                         burn_in_tokens=point["burn_in"], redundancy=point["redundancy"]
-                    ),
-                ),
-            )
-        if point["family"] == "greenlist":
-            from attribute_based_watermarking.greenlist import GreenlistWatermarkConfig
-            return AttributeBasedWatermark(
-                attributes=self.attributes,
-                watermark=RecordedGreenlistWatermark(
-                    self, point, config=GreenlistWatermarkConfig(
-                        gamma=point["greenlist_gamma"], delta=point["greenlist_delta"],
-                        seeding_scheme=point["greenlist_seeding"], z_threshold=point["greenlist_threshold"],
                     ),
                 ),
             )
