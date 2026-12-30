@@ -41,23 +41,23 @@ def balanced_partition(probabilities: Tensor, step: int) -> Tensor:
 
     probs = probabilities.detach().float()
     probs = probs / _probability_mass(probs)
-    mask = [index % 2 == 0 for index in range(probs.numel())]
+    mask = torch.arange(probs.numel(), device=probs.device) % 2 == 0
     positive = torch.nonzero(probs > 0, as_tuple=False).squeeze(1)
     order = torch.argsort(-probs[positive], stable=True)
     mass_a = 0.0
     mass_b = 0.0
     # Bulk copies avoid synchronizing the GPU for each token.
-    host_probabilities = probs.tolist()
-    for token_id in positive[order].tolist():
-        probability = host_probabilities[token_id]
+    ordered = positive[order]
+    assignments = []
+    for probability in probs[ordered].tolist():
         if mass_a <= mass_b:
-            mask[token_id] = True
+            assignments.append(True)
             mass_a += probability
         else:
-            mask[token_id] = False
+            assignments.append(False)
             mass_b += probability
-    result = torch.tensor(mask, dtype=torch.bool, device=probs.device)
-    return ~result if _orientation_flip(step) else result
+    mask[ordered] = torch.tensor(assignments, dtype=torch.bool, device=probs.device)
+    return ~mask if _orientation_flip(step) else mask
 
 
 class BalancedPartitionChannel(BitChannel):
@@ -105,51 +105,51 @@ class BalancedPartitionChannel(BitChannel):
     def generate_baseline(self, prompt: str, options: GenerationOptions) -> str:
         return self.language_model.generate(prompt, options)
 
-    def embed(
-        self,
-        prompt: str,
-        bits: Sequence[int],
-        *,
-        burn_in_tokens: int,
-        options: GenerationOptions,
-    ) -> str:
+    def generate_baseline_batch(self, prompts, options):
+        return self.language_model.generate_batch(prompts, options)
+
+    def embed(self, prompt, bits, *, burn_in_tokens, options):
+        return self.embed_batch([prompt], [bits], burn_in_tokens=burn_in_tokens, options=options)[0]
+
+    def embed_batch(self, prompts, bits, *, burn_in_tokens, options):
+        if len(prompts) != len(bits):
+            raise ValueError("each prompt must have a corresponding bit stream")
         if burn_in_tokens < 0:
             raise ValueError("burn_in_tokens must be non-negative")
-        prompt_ids = self.language_model.encode(prompt, add_special_tokens=True)
-        start_token_id = self._partition_start_token_id()
-        sampling_ids: list[int] = []
-
+        if not prompts:
+            return []
+        if len({len(word) for word in bits}) != 1:
+            raise ValueError("batched bit streams must have equal lengths")
+        lm = self.language_model
+        prompt_ids = [lm.encode(prompt, add_special_tokens=True) for prompt in prompts]
+        sampling_ids = [[] for _ in prompts]
+        sampling = lm.token_batch()
         for _ in range(burn_in_tokens):
-            probs = self.language_model.next_token_probabilities(
-                prompt_ids + sampling_ids, options
-            )
-            sampling_ids.append(self.language_model.sample_token(probs))
-
-        stabilized = self.retokenization.stabilize_prefix(
-            self.language_model, sampling_ids, burn_in_tokens
-        )
-        published_ids = list(stabilized.token_ids)
-        published_text = stabilized.text
-
-        for step, bit in enumerate(bits):
-            sampling_context = prompt_ids + sampling_ids
-            sample_probs = self.language_model.next_token_probabilities(
-                sampling_context, options
-            )
-            _probability_mass(sample_probs)
-            partition_context = [start_token_id] + published_ids
-            partition_probs = self.language_model.next_token_probabilities(
-                partition_context, self.partition_options
-            )
-            mask_a = balanced_partition(partition_probs, step)
-            token_id, token_text = self._embed_token(
-                bit, sample_probs, mask_a, published_text, published_ids,
-            )
-            sampling_ids.append(token_id)
-            published_ids.append(token_id)
-            published_text += token_text
-
-        return published_text
+            probabilities = sampling.probabilities(
+                [prefix + tokens for prefix, tokens in zip(prompt_ids, sampling_ids, strict=True)], options)
+            for tokens, probs in zip(sampling_ids, probabilities, strict=True):
+                tokens.append(lm.sample_token(probs))
+        prefixes = [self.retokenization.stabilize_prefix(lm, tokens, burn_in_tokens) for tokens in sampling_ids]
+        published_ids = [list(prefix.token_ids) for prefix in prefixes]
+        published_texts = [prefix.text for prefix in prefixes]
+        partitions = lm.token_batch()
+        start_token_id = self._partition_start_token_id()
+        for step in range(len(bits[0])):
+            sample_probabilities = sampling.probabilities(
+                [prefix + tokens for prefix, tokens in zip(prompt_ids, sampling_ids, strict=True)], options)
+            partition_probabilities = partitions.probabilities(
+                [[start_token_id] + tokens for tokens in published_ids], self.partition_options)
+            for index, (sample_probs, partition_probs) in enumerate(
+                zip(sample_probabilities, partition_probabilities, strict=True)
+            ):
+                _probability_mass(sample_probs)
+                mask_a = balanced_partition(partition_probs, step)
+                token_id, piece = self._embed_token(
+                    bits[index][step], sample_probs, mask_a, published_texts[index], published_ids[index])
+                sampling_ids[index].append(token_id)
+                published_ids[index].append(token_id)
+                published_texts[index] += piece
+        return published_texts
 
     def _embed_token(
         self,
@@ -170,29 +170,28 @@ class BalancedPartitionChannel(BitChannel):
             self.language_model, sample_probs, allowed, published_text, published_ids
         )
 
-    def recover(
-        self,
-        text: str,
-        *,
-        burn_in_tokens: int,
-        bit_count: int,
-        options: GenerationOptions,
-    ) -> tuple[int, ...]:
+    def recover(self, text, *, burn_in_tokens, bit_count, options):
+        return self.recover_batch([text], burn_in_tokens=burn_in_tokens, bit_count=bit_count, options=options)[0]
+
+    def recover_batch(self, texts, *, burn_in_tokens, bit_count, options):
         del options
-        ids = self.language_model.encode(text, add_special_tokens=False)
-        if len(ids) < burn_in_tokens + bit_count:
-            raise ValueError(
-                f"text has {len(ids)} tokens; need {burn_in_tokens + bit_count}"
-            )
-        recovered: list[int] = []
+        if burn_in_tokens < 0 or bit_count < 0:
+            raise ValueError("burn-in and bit count must be non-negative")
+        if not texts:
+            return []
+        lm = self.language_model
+        rows = [lm.encode(text, add_special_tokens=False) for text in texts]
+        for ids in rows:
+            if len(ids) < burn_in_tokens + bit_count:
+                raise ValueError(f"text has {len(ids)} tokens; need {burn_in_tokens + bit_count}")
+        recovered = [[] for _ in rows]
+        replay = lm.token_batch()
         start_token_id = self._partition_start_token_id()
         for step in range(bit_count):
             position = burn_in_tokens + step
-            context = [start_token_id] + ids[:position]
-            probs = self.language_model.next_token_probabilities(
-                context, self.partition_options
-            )
-            mask_a = balanced_partition(probs, step)
-            token_id = ids[position]
-            recovered.append(0 if bool(mask_a[token_id].item()) else 1)
-        return tuple(recovered)
+            probabilities = replay.probabilities(
+                [[start_token_id] + ids[:position] for ids in rows], self.partition_options)
+            for ids, word, probs in zip(rows, recovered, probabilities, strict=True):
+                mask_a = balanced_partition(probs, step)
+                word.append(0 if bool(mask_a[ids[position]].item()) else 1)
+        return [tuple(word) for word in recovered]

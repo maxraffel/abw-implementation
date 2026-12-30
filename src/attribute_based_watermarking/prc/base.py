@@ -60,3 +60,27 @@ class BitChannel(Configurable):
     ) -> tuple[int, ...]:
         pass
 
+
+    def generate_baseline_batch(self, prompts, options):
+        from attribute_based_watermarking.metadata import get_metadata
+        texts = []
+        for index, prompt in enumerate(prompts):
+            with get_metadata().scope(batch_index=index):
+                texts.append(self.generate_baseline(prompt, options))
+        return texts
+
+    def embed_batch(self, prompts, bits, *, burn_in_tokens, options):
+        from attribute_based_watermarking.metadata import get_metadata
+        texts = []
+        for index, (prompt, word) in enumerate(zip(prompts, bits, strict=True)):
+            with get_metadata().scope(batch_index=index):
+                texts.append(self.embed(prompt, word, burn_in_tokens=burn_in_tokens, options=options))
+        return texts
+
+    def recover_batch(self, texts, *, burn_in_tokens, bit_count, options):
+        from attribute_based_watermarking.metadata import get_metadata
+        words = []
+        for index, text in enumerate(texts):
+            with get_metadata().scope(batch_index=index):
+                words.append(self.recover(text, burn_in_tokens=burn_in_tokens, bit_count=bit_count, options=options))
+        return words

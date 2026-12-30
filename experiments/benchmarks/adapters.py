@@ -62,43 +62,55 @@ class RecordedPRCChannel(BalancedPartitionChannel):
         }
 
     def generate_baseline(self, prompt, options):
+        return self.generate_baseline_batch([prompt], options)[0]
+
+    def generate_baseline_batch(self, prompts, options):
+        if not prompts:
+            return []
         with self.runtime.stage("prc.baseline_generate"):
-            raw_options = (
-                self.runtime.raw_options(options, self.point)
-                if self.point["publish_exact"] else options
-            )
-            text = super().generate_baseline(prompt, raw_options)
+            raw_options = self.runtime.raw_options(options, self.point) if self.point["publish_exact"] else options
+            texts = super().generate_baseline_batch(prompts, raw_options)
             if self.point["publish_exact"]:
-                text = self.runtime.publish([text], options, "baseline", raw_options)[0]
-        self.runtime.capture_baselines([text], options)
-        return text
+                texts = self.runtime.publish(texts, options, "baseline", raw_options)
+        self.runtime.capture_baselines(texts, options)
+        return texts
 
-    def embed(self, prompt, bits, **kwargs):
+    def embed_batch(self, prompts, bits, **kwargs):
         with self.runtime.stage("prc.watermarked_generate"):
-            return super().embed(prompt, bits, **kwargs)
+            return super().embed_batch(prompts, bits, **kwargs)
 
-    def recover(self, text, *, burn_in_tokens, bit_count, options):
-        cache_key = (text, burn_in_tokens, bit_count, options)
-        reused = self.cache_size > 0 and cache_key in self.recovery_cache
-        with self.runtime.stage("prc.recovery", reused=reused):
-            if reused:
-                recovered, stage_id = self.recovery_cache.pop(cache_key)
+    def recover_batch(self, texts, *, burn_in_tokens, bit_count, options):
+        if not texts:
+            return []
+        keys = [(text, burn_in_tokens, bit_count, options) for text in texts]
+        results = [None] * len(texts)
+        missing = []
+        reused = []
+        for index, key in enumerate(keys):
+            hit = self.cache_size > 0 and key in self.recovery_cache
+            reused.append(hit)
+            if hit:
+                results[index] = self.recovery_cache.pop(key)
+                self.recovery_cache[key] = results[index]
             else:
-                stage_id = self.runtime.metadata.current_stage
-                recovered = super().recover(
-                    text,
-                    burn_in_tokens=burn_in_tokens,
-                    bit_count=bit_count,
-                    options=options,
-                )
-            if self.cache_size > 0:
-                self.recovery_cache[cache_key] = (recovered, stage_id)
-                if len(self.recovery_cache) > self.cache_size:
-                    self.recovery_cache.popitem(last=False)
-        self.runtime.metadata.emit(
-            "prc", "recovery", {"reused": reused, "source_stage_id": stage_id}
-        )
-        return recovered
+                missing.append(index)
+        with self.runtime.stage("prc.recovery", reused=not missing):
+            stage_id = self.runtime.metadata.current_stage
+            if missing:
+                words = super().recover_batch(
+                    [texts[index] for index in missing], burn_in_tokens=burn_in_tokens,
+                    bit_count=bit_count, options=options)
+                for index, word in zip(missing, words, strict=True):
+                    results[index] = word, stage_id
+                    if self.cache_size > 0:
+                        self.recovery_cache[keys[index]] = results[index]
+                        while len(self.recovery_cache) > self.cache_size:
+                            self.recovery_cache.popitem(last=False)
+        for index, (_, source_stage) in enumerate(results):
+            with self.runtime.metadata.scope(batch_index=index):
+                self.runtime.metadata.emit("prc", "recovery", {
+                    "reused": reused[index], "source_stage_id": source_stage})
+        return [word for word, _ in results]
 
 
 def record_original_key(runtime, point, watermark, key, text):
@@ -119,6 +131,17 @@ class RecordedPRCWatermark(PRCWatermark):
         result = super().generate(key, prompt, options=options)
         record_original_key(self.runtime, self.point, self, key, result.text)
         return result
+
+    def generate_batch(self, keys, prompts, *, options):
+        results = super().generate_batch(keys, prompts, options=options)
+        if self.point["original_key_diagnostic"] and results:
+            with self.runtime.stage("prc.original_key_scoring"):
+                detections = self.detect_batch(keys, [result.text for result in results])
+            for index, result in enumerate(detections):
+                with self.runtime.metadata.scope(batch_index=index):
+                    self.runtime.metadata.emit("prc", "original_key_score", {
+                        "status": "complete", "detected": result.detected, "score": result.score})
+        return results
 
 
 class RecordedSynthIDBackend(TransformersSynthIDBackend):

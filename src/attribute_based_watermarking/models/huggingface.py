@@ -229,25 +229,28 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
             logits = model(input_ids=ids, **forward_options).logits[0, -1, :].float()
         return self._next_token_distribution(logits, options)
 
+    def token_batch(self):
+        return _CachedTokenBatch(self)
+
     @staticmethod
     def _next_token_distribution(logits: Tensor, options: GenerationOptions) -> Tensor:
         import torch
 
         logits = logits / options.temperature
         if options.top_k > 0:
-            if options.top_k > logits.numel():
+            if options.top_k > logits.shape[-1]:
                 raise ValueError("top_k exceeds the model vocabulary size")
-            cutoff = torch.topk(logits, options.top_k).values[-1]
+            cutoff = torch.topk(logits, options.top_k, dim=-1).values[..., -1:]
             logits = torch.where(
                 logits < cutoff, torch.full_like(logits, -torch.inf), logits
             )
         if options.top_p < 1:
-            sorted_logits, sorted_indices = torch.sort(logits, descending=True)
+            sorted_logits, sorted_indices = torch.sort(logits, descending=True, dim=-1)
             cumulative = torch.softmax(sorted_logits, dim=-1).cumsum(dim=-1)
             remove = cumulative > options.top_p
-            remove[1:] = remove[:-1].clone()
-            remove[0] = False
-            logits[sorted_indices[remove]] = -torch.inf
+            remove[..., 1:] = remove[..., :-1].clone()
+            remove[..., 0] = False
+            logits = logits.masked_fill(torch.zeros_like(remove).scatter(-1, sorted_indices, remove), -torch.inf)
         return torch.softmax(logits, dim=-1)
 
     def sample_token(self, probabilities: Tensor, allowed: Tensor | None = None) -> int:
@@ -263,3 +266,61 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
             raise ValueError("token sampling requires finite, positive probability mass on the allowed support")
         probs = probs / total
         return int(torch.multinomial(probs, num_samples=1).item())
+
+
+class _CachedTokenBatch:
+    """Left-padded causal prediction with separate, append-only KV state per batch.
+
+    A rewind, replacement, or change in row count discards the cache and prefills
+    the supplied contexts together. Padding never advances logical token positions.
+    """
+
+    def __init__(self, language_model):
+        self.language_model = language_model
+        self.rows = None
+        self.past = None
+        self.mask = None
+        self.logits = None
+        self.keep_last = "logits_to_keep" in signature(language_model.model.forward).parameters
+
+    def probabilities(self, contexts, options):
+        import torch
+
+        rows = tuple(tuple(row) for row in contexts)
+        if not rows:
+            return []
+        if any(not row for row in rows):
+            raise ValueError("token prediction requires nonempty contexts")
+        lm = self.language_model
+        if rows != self.rows:
+            append = (self.past is not None and self.rows is not None
+                      and len(rows) == len(self.rows)
+                      and all(len(row) == len(old) + 1 and row[:-1] == old
+                              for row, old in zip(rows, self.rows, strict=True)))
+            if append:
+                ids = torch.tensor([[row[-1]] for row in rows], dtype=torch.long, device=lm.device)
+                mask = torch.cat([self.mask, torch.ones_like(ids)], dim=1)
+                positions = mask.long().cumsum(-1)[:, -1:] - 1
+            else:
+                width = max(map(len, rows))
+                pad = lm.tokenizer.pad_token_id
+                if pad is None and any(len(row) != width for row in rows):
+                    raise ValueError("batch prediction requires a PAD or EOS token")
+                ids = torch.tensor([([pad or 0] * (width - len(row)) + list(row)) for row in rows],
+                                   dtype=torch.long, device=lm.device)
+                mask = torch.tensor([[0] * (width - len(row)) + [1] * len(row) for row in rows],
+                                    dtype=torch.long, device=lm.device)
+                positions = (mask.cumsum(-1) - 1).clamp_min(0)
+                self.past = None
+            kwargs = {"attention_mask": mask, "position_ids": positions, "use_cache": True}
+            if self.past is not None:
+                kwargs["past_key_values"] = self.past
+            if self.keep_last:
+                kwargs["logits_to_keep"] = 1
+            with torch.no_grad():
+                output = lm.model(input_ids=ids, **kwargs)
+            self.past = output.past_key_values
+            self.mask = mask
+            self.rows = rows
+            self.logits = output.logits[:, -1, :].float()
+        return lm._next_token_distribution(self.logits, options)

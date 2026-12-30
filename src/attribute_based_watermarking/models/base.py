@@ -44,6 +44,7 @@ class TokenLanguageModel(TokenCodec, TextGenerator):
 
     Distributions are one-dimensional Torch tensors indexed by token ID.
     Sampling and masks use the same device and vocabulary as the distribution.
+    Token batches keep prediction state separate for each concurrent stream.
     No tokenizer object, model device, or Transformers configuration is exposed.
     """
 
@@ -61,3 +62,17 @@ class TokenLanguageModel(TokenCodec, TextGenerator):
     @abstractmethod
     def sample_token(self, probabilities: Tensor, allowed: Tensor | None = None) -> int:
         pass
+
+    def token_batch(self):
+        """Create independent per-batch prediction state, without sharing key state."""
+        return TokenBatch(self)
+
+
+class TokenBatch:
+    """Prediction session for adapters without an incremental batch implementation."""
+
+    def __init__(self, language_model):
+        self.language_model = language_model
+
+    def probabilities(self, contexts: Sequence[Sequence[int]], options: GenerationOptions):
+        return [self.language_model.next_token_probabilities(row, options) for row in contexts]

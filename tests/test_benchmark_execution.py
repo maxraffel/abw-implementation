@@ -128,7 +128,7 @@ class BenchmarkExecutionTests(unittest.TestCase):
                 recorder = MetadataRecorder()
                 runtime = SimpleNamespace(model=Mock(), metadata=recorder, stage=recorder.timing)
                 channel = RecordedPRCChannel(runtime, GenerationOptions(), point={"prc_recovery_cache_size": cache_size})
-                with patch.object(BalancedPartitionChannel, "recover", return_value=(0, 1)) as recover:
+                with patch.object(BalancedPartitionChannel, "recover_batch", return_value=[(0, 1)]) as recover:
                     with recorder.capture() as events:
                         for text in ("first", "second", "first"):
                             self.assertEqual(channel.recover(text, burn_in_tokens=0, bit_count=2,

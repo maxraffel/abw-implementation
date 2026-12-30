@@ -63,12 +63,7 @@ class PRCWatermark(Watermark):
             options,
             max_new_tokens=self.required_output_tokens,
         )
-        code_seed = derive_bytes(key, b"prc/key", 32)
-        code_key = self.code.keygen(code_seed)
-        codeword = self.code.encode(code_key)
-        channel_bits = tuple(
-            bit for _ in range(self.config.redundancy) for bit in codeword
-        )
+        channel_bits = self._channel_bits(key)
         text = self.channel.embed(
             prompt,
             channel_bits,
@@ -80,8 +75,6 @@ class PRCWatermark(Watermark):
     def detect(
         self, key: bytes, text: str
     ) -> DetectionResult:
-        code_seed = derive_bytes(key, b"prc/key", 32)
-        code_key = self.code.keygen(code_seed)
         channel_bit_count = self.code.code_length * self.config.redundancy
         recovery_options = {
             "burn_in_tokens": self.config.burn_in_tokens,
@@ -89,6 +82,47 @@ class PRCWatermark(Watermark):
             "options": GenerationOptions(max_new_tokens=self.required_output_tokens),
         }
         raw = self.channel.recover(text, **recovery_options)
+        return self._detect_word(key, raw)
+
+    def generate_baseline_batch(self, prompts, *, options=GenerationOptions()):
+        return self.channel.generate_baseline_batch(
+            prompts, replace(options, max_new_tokens=self.required_output_tokens))
+
+    def _channel_bits(self, key):
+        code_key = self.code.keygen(derive_bytes(key, b"prc/key", 32))
+        codeword = self.code.encode(code_key)
+        return tuple(bit for _ in range(self.config.redundancy) for bit in codeword)
+
+    def generate_batch(self, keys, prompts, *, options=GenerationOptions()):
+        if len(keys) != len(prompts):
+            raise ValueError("each prompt must have a corresponding key")
+        words = []
+        for index, key in enumerate(keys):
+            with get_metadata().scope(batch_index=index):
+                words.append(self._channel_bits(key))
+        texts = self.channel.embed_batch(prompts, words, burn_in_tokens=self.config.burn_in_tokens,
+                                        options=replace(options, max_new_tokens=self.required_output_tokens))
+        if len(texts) != len(prompts):
+            raise ValueError("expected one watermarked text per prompt")
+        return [GeneratedText(text=text) for text in texts]
+
+    def detect_batch(self, keys, texts):
+        if len(keys) != len(texts):
+            raise ValueError("each text must have a corresponding key")
+        words = self.channel.recover_batch(
+            texts, burn_in_tokens=self.config.burn_in_tokens,
+            bit_count=self.code.code_length * self.config.redundancy,
+            options=GenerationOptions(max_new_tokens=self.required_output_tokens))
+        if len(words) != len(texts):
+            raise ValueError("expected one recovered word per text")
+        results = []
+        for index, (key, word) in enumerate(zip(keys, words, strict=True)):
+            with get_metadata().scope(batch_index=index):
+                results.append(self._detect_word(key, word))
+        return results
+
+    def _detect_word(self, key, raw):
+        code_key = self.code.keygen(derive_bytes(key, b"prc/key", 32))
         received = self._majority_deinterleave(raw)
         detected = self.code.detect(code_key, received)
         get_metadata().emit("prc", "recovery_summary", {
