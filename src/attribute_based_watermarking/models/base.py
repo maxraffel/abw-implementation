@@ -53,9 +53,14 @@ class TokenLanguageModel(TokenCodec, TextGenerator):
     def bos_token_id(self) -> int:
         pass
 
+    @property
+    def special_token_ids(self) -> tuple[int, ...]:
+        """Non-text tokens to suppress during fixed-length text generation."""
+        return ()
+
     @abstractmethod
     def next_token_probabilities(
-        self, input_ids: Sequence[int], options: GenerationOptions
+        self, input_ids: Sequence[int], options: GenerationOptions, *, suppress_tokens: Sequence[int] = ()
     ) -> Tensor:
         pass
 
@@ -74,5 +79,6 @@ class TokenBatch:
     def __init__(self, language_model):
         self.language_model = language_model
 
-    def probabilities(self, contexts: Sequence[Sequence[int]], options: GenerationOptions):
-        return [self.language_model.next_token_probabilities(row, options) for row in contexts]
+    def probabilities(self, contexts: Sequence[Sequence[int]], options: GenerationOptions, *, suppress_tokens=()):
+        kwargs = {"suppress_tokens": suppress_tokens} if suppress_tokens else {}
+        return [self.language_model.next_token_probabilities(row, options, **kwargs) for row in contexts]

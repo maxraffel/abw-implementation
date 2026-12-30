@@ -121,6 +121,10 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         value = self.tokenizer.eos_token_id
         return None if value is None else int(value)
 
+    @property
+    def special_token_ids(self) -> tuple[int, ...]:
+        return tuple(getattr(self.tokenizer, "all_special_ids", ()))
+
     def _generation_length(self, options: GenerationOptions) -> dict[str, int | None]:
         if options.max_new_tokens is None:
             return {
@@ -216,7 +220,7 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
         )
 
     def next_token_probabilities(
-        self, input_ids: Sequence[int], options: GenerationOptions
+        self, input_ids: Sequence[int], options: GenerationOptions, *, suppress_tokens: Sequence[int] = ()
     ) -> Tensor:
         import torch
 
@@ -227,16 +231,18 @@ class HuggingFaceLanguageModel(TokenLanguageModel):
             forward_options["logits_to_keep"] = 1
         with torch.no_grad():
             logits = model(input_ids=ids, **forward_options).logits[0, -1, :].float()
-        return self._next_token_distribution(logits, options)
+        return self._next_token_distribution(logits, options, suppress_tokens=suppress_tokens)
 
     def token_batch(self):
         return _CachedTokenBatch(self)
 
     @staticmethod
-    def _next_token_distribution(logits: Tensor, options: GenerationOptions) -> Tensor:
+    def _next_token_distribution(logits: Tensor, options: GenerationOptions, *, suppress_tokens=()) -> Tensor:
         import torch
 
         logits = logits / options.temperature
+        if suppress_tokens:
+            logits[..., list(suppress_tokens)] = -torch.inf
         if options.top_k > 0:
             if options.top_k > logits.shape[-1]:
                 raise ValueError("top_k exceeds the model vocabulary size")
@@ -284,7 +290,7 @@ class _CachedTokenBatch:
         self.logits = None
         self.keep_last = "logits_to_keep" in signature(language_model.model.forward).parameters
 
-    def probabilities(self, contexts, options):
+    def probabilities(self, contexts, options, *, suppress_tokens=()):
         import torch
 
         rows = tuple(tuple(row) for row in contexts)
@@ -329,4 +335,4 @@ class _CachedTokenBatch:
             self.rows = rows
             logits = output.logits[:, -1, :].float()
             self.logits = torch.where(advanced, logits, self.logits) if append else logits
-        return lm._next_token_distribution(self.logits, options)
+        return lm._next_token_distribution(self.logits, options, suppress_tokens=suppress_tokens)

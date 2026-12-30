@@ -123,114 +123,111 @@ class PRCBatchingTests(unittest.TestCase):
             self.assertEqual([shape[1] for shape, _ in calls], [2, 1, 1, 1, 4, 1])
             self.assertEqual([mask for _, mask in calls[1:4]], [[1, 0], [0, 1], [1, 1]])
 
-    def test_payload_backtracking_keeps_bit_alignment_support_and_finished_rows(self):
-        import torch
+
+    def test_retokenized_merges_and_splits_move_codeword_cursor_without_retries(self):
         from attribute_based_watermarking.metadata import get_metadata
-        from attribute_based_watermarking.prc import NoStablePayloadTokenError
 
         channel, options = self._uniform_channel()
-        original_select = channel.retokenization.select_payload_token
-        original_distribution = self.lm._next_token_distribution
-        rejected = set()
-        def limited(logits, options):
-            probs = original_distribution(logits, options)
-            probs[..., 8:] = 0
-            return probs / probs.sum(dim=-1, keepdim=True)
-        def select(lm, probs, allowed, text, ids):
+        def encode(text, **kwargs):
+            result = []
+            index = 0
+            while index < len(text):
+                if text.startswith('AB', index):
+                    result.append(31)
+                    index += 2
+                else:
+                    result.append(ord(text[index]) - 65)
+                    index += 1
+            return result
+        def decode(ids):
+            return ''.join('CD' if token == 30 else 'AB' if token == 31 else chr(65 + token) for token in ids)
+        scripts = [iter([0, 1, 4, 5]), iter([30, 6])]
+        consumed = [[], []]
+        def sample(bit, probs, mask):
             row = get_metadata().context['batch_index']
-            if row == 0 and len(ids) == 3:
-                if len(rejected) < 2:
-                    rejected.add(ids[-1])
-                if ids[-1] in rejected:
-                    raise NoStablePayloadTokenError('forced unstable boundary')
-            return original_select(lm, probs, allowed, text, ids)
-        def greedy(probs, allowed=None):
-            return int((probs if allowed is None else torch.where(allowed, probs, 0)).argmax().item())
+            consumed[row].append(bit)
+            return next(scripts[row])
         calls = []
         handle = self.lm.model.register_forward_pre_hook(
-            lambda m, a, k: calls.append((tuple(k['input_ids'].shape), k['attention_mask'][:, -1].tolist())),
-            with_kwargs=True)
+            lambda m, a, k: calls.append(tuple(k['input_ids'].shape)), with_kwargs=True)
         recorder = MetadataRecorder()
-        words = [(0, 1, 0, 1), (1, 0, 1, 0)]
         try:
-            with recorder.capture() as events, patch.object(self.lm, '_next_token_distribution', side_effect=limited), \
-                 patch.object(self.lm, 'sample_token', side_effect=greedy), \
-                 patch.object(channel.retokenization, 'select_payload_token', side_effect=select), \
-                 patch.object(self.lm, 'next_token_probabilities', side_effect=AssertionError('scalar model path')):
-                texts = channel.embed_batch(['CD', 'EFGH'], words, burn_in_tokens=2, options=options)
-                recovered = channel.recover_batch(texts, burn_in_tokens=2, bit_count=4, options=options)
+            with recorder.capture() as events, patch.object(self.lm, 'encode', side_effect=encode), \
+                 patch.object(self.lm, 'decode', side_effect=decode), \
+                 patch.object(channel, '_embed_token', side_effect=sample), \
+                 patch.object(self.lm, 'next_token_probabilities', side_effect=AssertionError('scalar forward')):
+                texts = channel.embed_batch(['R', 'ST'], [(0, 1, 0), (1, 0, 1)],
+                                           burn_in_tokens=0, options=options)
+                recovered = channel.recover_batch(texts, burn_in_tokens=0, bit_count=3, options=options)
         finally:
             handle.remove()
-        self.assertEqual(recovered, words)
-        self.assertEqual(list(map(len, texts)), [6, 6])
-        self.assertTrue(all(ord(c) - 65 < 8 for text in texts for c in text))
-        backtracks = [e for e in events if e.get('name') == 'backtrack']
-        self.assertEqual([e['batch_index'] for e in backtracks], [0, 0])
-        self.assertTrue(all(e['payload']['to_position'] == 2 for e in backtracks))
-        self.assertTrue(all(shape[0] == 2 for shape, _ in calls))
-        self.assertTrue(any(0 in mask for _, mask in calls))
-        self.assertNotIn(ord(texts[0][2]) - 65, rejected)
+        self.assertEqual(texts, ['ABEF', 'CDG'])
+        self.assertEqual(consumed, [[0, 1, 1, 0], [1, 1]])
+        self.assertEqual([len(encode(text)) for text in texts], [3, 3])
+        realign = [e for e in events if e.get('name') == 'realignment']
+        self.assertEqual(sorted(e['payload']['offset'] for e in realign), [-1, 1])
+        self.assertEqual({e['batch_index']: e['payload']['next_bit_index'] for e in realign}, {0: 1, 1: 2})
+        self.assertFalse(any(e.get('name') == 'backtrack' for e in events))
+        self.assertTrue(all(shape[0] == 2 for shape in calls))
+        self.assertEqual(list(map(len, recovered)), [3, 3])
 
-    def test_unstable_burn_in_backtracks_without_changing_the_other_row(self):
+    def test_complete_sequence_decoding_handles_joining_unicode_fragments(self):
+        channel, options = self._uniform_channel()
+        def decode(ids):
+            if tuple(ids[:2]) == (0, 1):
+                return 'é' + ''.join(chr(65 + token) for token in ids[2:])
+            return ''.join('�' if token == 0 else chr(65 + token) for token in ids)
+        def encode(text, **kwargs):
+            return [2 if char == 'é' else 3 if char == '�' else ord(char) - 65 for char in text]
+        tokens = iter([0, 1, 4])
+        consumed = []
+        def sample(bit, probs, mask):
+            consumed.append(bit)
+            return next(tokens)
+        with patch.object(self.lm, 'encode', side_effect=encode), patch.object(self.lm, 'decode', side_effect=decode), \
+             patch.object(channel, '_embed_token', side_effect=sample):
+            result = channel.embed_batch(['R'], [(0, 1)], burn_in_tokens=0, options=options)
+        self.assertEqual(result, ['éE'])
+        self.assertEqual(consumed, [0, 1, 1])
+
+    def test_alignment_from_burn_in_and_raw_budget_termination(self):
+        channel, options = self._uniform_channel()
+        # A burn-in token splits into two published tokens and skips codeword bit 0.
+        consumed = []
+        def sample(bit, probs, mask):
+            consumed.append(bit)
+            return 6
+        with patch.object(self.lm, 'sample_token', return_value=30), \
+             patch.object(self.lm, 'decode', side_effect=lambda ids: ''.join('CD' if i == 30 else chr(65+i) for i in ids)), \
+             patch.object(channel, '_embed_token', side_effect=sample):
+            texts = channel.embed_batch(['R'], [(0, 1)], burn_in_tokens=1, options=options)
+        self.assertEqual(texts, ['CDG'])
+        self.assertEqual(consumed, [1])
+        # An unproductive codec fails after a fixed number of forward draws.
+        channel.RAW_MARGIN = 2
+        with patch.object(self.lm, 'decode', return_value=''), \
+             patch.object(self.lm, 'sample_token', return_value=0) as draw:
+            with self.assertRaisesRegex(ValueError, 'raw token margin'):
+                channel.embed_batch(['R'], [(0,)], burn_in_tokens=0, options=options)
+            self.assertEqual(draw.call_count, 3)
+
+    def test_special_token_suppression_precedes_top_k_and_nucleus_filtering(self):
         import torch
-        from attribute_based_watermarking.metadata import get_metadata
 
-        channel, options = self._uniform_channel()
-        original_stabilize = channel.retokenization.stabilize_prefix
-        def stabilize(lm, tokens, target):
-            if get_metadata().context['batch_index'] == 0 and tokens[-1] == 0:
-                raise ValueError('forced unstable burn-in')
-            return original_stabilize(lm, tokens, target)
-        def greedy(probs, allowed=None):
-            return int((probs if allowed is None else torch.where(allowed, probs, 0)).argmax().item())
-        recorder = MetadataRecorder()
-        words = [(0, 1), (1, 0)]
-        with recorder.capture() as events, patch.object(self.lm, 'sample_token', side_effect=greedy), \
-             patch.object(channel.retokenization, 'stabilize_prefix', side_effect=stabilize):
-            texts = channel.embed_batch(['CD', 'EFGH'], words, burn_in_tokens=2, options=options)
-        self.assertEqual(channel.recover_batch(texts, burn_in_tokens=2, bit_count=2, options=options), words)
-        self.assertEqual(texts[0][:2], 'AB')
-        self.assertEqual(texts[1][:2], 'AA')
-        backtracks = [e for e in events if e.get('name') == 'backtrack']
-        self.assertEqual(len(backtracks), 1)
-        self.assertEqual(backtracks[0]['payload']['reason'], 'unstable_burn_in')
-        self.assertEqual(backtracks[0]['batch_index'], 0)
-
-    def test_first_payload_failure_rewinds_into_burn_in(self):
-        import torch
-        from attribute_based_watermarking.metadata import get_metadata
-        from attribute_based_watermarking.prc import NoStablePayloadTokenError
-
-        channel, options = self._uniform_channel()
-        original = channel.retokenization.select_payload_token
-        def select(lm, probs, allowed, text, ids):
-            if get_metadata().context['batch_index'] == 0 and len(ids) == 2 and ids[-1] == 0:
-                raise NoStablePayloadTokenError('forced boundary at first payload')
-            return original(lm, probs, allowed, text, ids)
-        def greedy(probs, allowed=None):
-            return int((probs if allowed is None else torch.where(allowed, probs, 0)).argmax().item())
-        words = [(0, 1, 0), (1, 0, 1)]
-        with patch.object(self.lm, 'sample_token', side_effect=greedy), \
-             patch.object(channel.retokenization, 'select_payload_token', side_effect=select):
-            texts = channel.embed_batch(['CD', 'EFGH'], words, burn_in_tokens=2, options=options)
-        self.assertEqual(texts[0][:2], 'AB')
-        self.assertEqual(texts[1][:2], 'AA')
-        self.assertEqual(channel.recover_batch(texts, burn_in_tokens=2, bit_count=3, options=options), words)
-
-    def test_backtracking_budget_and_impossible_root_terminate(self):
-        from attribute_based_watermarking.prc import NoStablePayloadTokenError
-
-        channel, options = self._uniform_channel()
-        channel.max_backtracks = 1
-        def fail(*args):
-            raise NoStablePayloadTokenError('no stable choice')
-        with patch.object(channel.retokenization, 'select_payload_token', side_effect=fail):
-            with self.assertRaisesRegex(NoStablePayloadTokenError, 'after 1 rewinds'):
-                channel.embed_batch(['CD', 'EF'], [(0,), (1,)], burn_in_tokens=2, options=options)
-            with self.assertRaisesRegex(NoStablePayloadTokenError, 'at token 0'):
-                channel.embed_batch(['CD', 'EF'], [(0,), (1,)], burn_in_tokens=0, options=options)
-        with self.assertRaises(ValueError):
-            BalancedPartitionChannel(self.lm, max_backtracks=-1)
+        options = GenerationOptions(top_k=1, top_p=0.95)
+        logits = torch.tensor([[100., 10., 9.]])
+        probs = self.lm._next_token_distribution(logits, options, suppress_tokens=[0])
+        self.assertEqual(probs.tolist(), [[0., 1., 0.]])
+        self.assertTrue(torch.isfinite(probs).all())
+        # Cached logits remain unmodified when suppression changes at the same prefix.
+        rows = [[3, 4], [5, 6, 7]]
+        session = self.lm.token_batch()
+        session.probabilities(rows, self.options)
+        with patch.object(self.lm.model, 'forward', side_effect=AssertionError('unnecessary recomputation')):
+            actual = session.probabilities(rows, self.options, suppress_tokens=[0, 1])
+        expected = torch.stack([self.lm.next_token_probabilities(row, self.options, suppress_tokens=[0, 1]) for row in rows])
+        torch.testing.assert_close(actual, expected, rtol=1e-5, atol=1e-6)
+        self.assertEqual(actual[:, :2].tolist(), [[0., 0.], [0., 0.]])
 
     def _uniform_channel(self):
         import torch

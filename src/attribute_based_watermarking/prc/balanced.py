@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import random
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from attribute_based_watermarking.types import GenerationOptions
@@ -15,7 +14,6 @@ from attribute_based_watermarking.models.base import TokenLanguageModel
 from attribute_based_watermarking.prc.base import BitChannel
 from attribute_based_watermarking.prc.retokenization import (
     ExactPrefixRetokenizationDefense,
-    NoStablePayloadTokenError,
     RetokenizationDefense,
 )
 
@@ -63,18 +61,10 @@ def balanced_partition(probabilities: Tensor, step: int) -> Tensor:
     return ~mask if _orientation_flip(step) else mask
 
 
-@dataclass
-class _EmbeddingRow:
-    tokens: list[int] = field(default_factory=list)
-    published_ids: list[int] = field(default_factory=list)
-    prefix_text: str | None = None
-    pieces: list[str] = field(default_factory=list)
-    rejected: dict[int, set[int]] = field(default_factory=dict)
-    backtracks: int = 0
-
-
 class BalancedPartitionChannel(BitChannel):
     """Embed bits in balanced token partitions that can be recovered without the prompt."""
+
+    RAW_MARGIN = 64
 
     @property
     def configuration(self) -> dict[str, object]:
@@ -86,7 +76,9 @@ class BalancedPartitionChannel(BitChannel):
                 "top_p": self.partition_options.top_p,
             },
             "retokenization": component_spec(self.retokenization),
-            "max_backtracks": self.max_backtracks,
+            "alignment": "retokenized_offset",
+            "raw_token_margin": self.RAW_MARGIN,
+            "suppress_non_text_tokens": True,
             **({"start_token_id": self.start_token_id} if self.start_token_id is not None else {}),
         }
 
@@ -97,13 +89,9 @@ class BalancedPartitionChannel(BitChannel):
         partition_options: GenerationOptions = GenerationOptions(max_new_tokens=1),
         retokenization: RetokenizationDefense | None = None,
         start_token_id: int | None = None,
-        max_backtracks: int = 256,
     ) -> None:
         if start_token_id is not None and start_token_id < 0:
             raise ValueError("start_token_id must be non-negative")
-        if max_backtracks < 0:
-            raise ValueError("max_backtracks must be non-negative")
-        self.max_backtracks = max_backtracks
         self.language_model = language_model
         self.start_token_id = start_token_id
         # Recovery reconstructs the partition using these fixed sampling settings.
@@ -140,96 +128,56 @@ class BalancedPartitionChannel(BitChannel):
             raise ValueError("batched bit streams must have equal lengths")
         lm = self.language_model
         prompt_ids = [lm.encode(prompt, add_special_tokens=True) for prompt in prompts]
-        rows = [_EmbeddingRow() for _ in prompts]
+        raw_ids = [[] for _ in prompts]
+        published_ids = [[] for _ in prompts]
+        texts = ["" for _ in prompts]
         target = burn_in_tokens + len(bits[0])
         sampling, partitions = lm.token_batch(), lm.token_batch()
         start_token_id = self._partition_start_token_id()
-
-        def rewind(index, reason):
-            row = rows[index]
-            previous = len(row.tokens)
-            if not row.tokens or row.backtracks >= self.max_backtracks:
-                raise NoStablePayloadTokenError(
-                    f"row {index} exhausted backtracking at token {previous} "
-                    f"after {row.backtracks} rewinds ({reason})")
-            removed = row.tokens.pop()
-            position = len(row.tokens)
-            row.rejected = {p: tokens for p, tokens in row.rejected.items() if p <= position}
-            row.rejected.setdefault(position, set()).add(removed)
-            if position < burn_in_tokens:
-                row.prefix_text = None
-                row.published_ids.clear()
-                row.pieces.clear()
-            else:
-                del row.published_ids[position:]
-                del row.pieces[position - burn_in_tokens:]
-            row.backtracks += 1
-            with get_metadata().scope(batch_index=index):
-                get_metadata().emit("prc", "backtrack", {
-                    "from_position": previous, "to_position": position,
-                    "backtracks": row.backtracks, "reason": reason})
-
-        while any(len(row.tokens) < target or row.prefix_text is None for row in rows):
-            for index, row in enumerate(rows):
-                if len(row.tokens) == burn_in_tokens and row.prefix_text is None:
-                    try:
-                        with get_metadata().scope(batch_index=index):
-                            prefix = self.retokenization.stabilize_prefix(lm, row.tokens, burn_in_tokens)
-                    except ValueError:
-                        rewind(index, "unstable_burn_in")
-                    else:
-                        row.published_ids = list(prefix.token_ids)
-                        row.prefix_text = prefix.text
-            if all(len(row.tokens) == target and row.prefix_text is not None for row in rows):
+        suppress = {"suppress_tokens": lm.special_token_ids} if lm.special_token_ids else {}
+        for _ in range(target + self.RAW_MARGIN):
+            active = [len(ids) < target for ids in published_ids]
+            if not any(active):
                 break
             sample_probabilities = sampling.probabilities(
-                [prefix + row.tokens for prefix, row in zip(prompt_ids, rows, strict=True)], options)
-            has_payload = any(burn_in_tokens <= len(row.tokens) < target and row.prefix_text is not None
-                              for row in rows)
+                [prefix + tokens for prefix, tokens in zip(prompt_ids, raw_ids, strict=True)],
+                options, **suppress)
             partition_probabilities = (partitions.probabilities(
-                [[start_token_id] + row.published_ids for row in rows], self.partition_options)
-                if has_payload else None)
-            for index, row in enumerate(rows):
-                position = len(row.tokens)
-                if position == target:
+                [[start_token_id] + ids for ids in published_ids], self.partition_options)
+                if any(on and len(ids) >= burn_in_tokens for on, ids in zip(active, published_ids, strict=True))
+                else None)
+            for index, on in enumerate(active):
+                if not on:
                     continue
+                previous = published_ids[index]
+                position = len(previous)
                 probs = sample_probabilities[index]
-                rejected = row.rejected.get(position, set())
-                if position < burn_in_tokens:
-                    allowed = probs > 0
-                    if rejected:
-                        allowed[list(rejected)] = False
-                    if not bool(allowed.any().item()):
-                        rewind(index, "burn_in_support_exhausted")
-                        continue
-                    row.tokens.append(lm.sample_token(probs, allowed))
-                    continue
-                step = position - burn_in_tokens
-                mask_a = balanced_partition(partition_probabilities[index], step)
-                try:
+                with get_metadata().scope(batch_index=index):
+                    if position < burn_in_tokens:
+                        token = lm.sample_token(probs)
+                    else:
+                        step = position - burn_in_tokens
+                        mask = balanced_partition(partition_probabilities[index], step)
+                        token = self._embed_token(bits[index][step], probs, mask)
+                raw_ids[index].append(token)
+                # Decode the complete raw sequence so split Unicode tokens can join.
+                texts[index] = lm.decode(raw_ids[index])
+                current = lm.encode(texts[index], add_special_tokens=False)
+                if current != previous + [token]:
                     with get_metadata().scope(batch_index=index):
-                        token_id, piece = self._embed_token(
-                            bits[index][step], probs, mask_a,
-                            row.prefix_text + "".join(row.pieces), row.published_ids,
-                            rejected=rejected)
-                except NoStablePayloadTokenError:
-                    rewind(index, "payload_support_exhausted")
-                    continue
-                row.tokens.append(token_id)
-                row.published_ids.append(token_id)
-                row.pieces.append(piece)
-        return [row.prefix_text + "".join(row.pieces) for row in rows]
+                        get_metadata().emit("prc", "realignment", {
+                            "published_tokens_before": position,
+                            "published_tokens_after": len(current),
+                            "offset": len(current) - (position + 1),
+                            "next_bit_index": min(len(bits[index]), max(0, len(current) - burn_in_tokens)),
+                            "raw_tokens": len(raw_ids[index])})
+                published_ids[index] = current
+        if any(len(ids) < target for ids in published_ids):
+            raise ValueError("PRC text did not reach its published token budget within the raw token margin")
+        return [text if len(ids) == target else self.retokenization.stabilize_prefix(lm, raw, target).text
+                for text, ids, raw in zip(texts, published_ids, raw_ids, strict=True)]
 
-    def _embed_token(
-        self,
-        bit: int,
-        sample_probs: Tensor,
-        mask_a: Tensor,
-        published_text: str,
-        published_ids: Sequence[int],
-        *,
-        rejected: Collection[int] = (),
-    ) -> tuple[int, str]:
+    def _embed_token(self, bit: int, sample_probs: Tensor, mask_a: Tensor) -> int:
         _probability_mass(sample_probs)
         mass_a = float(sample_probs[mask_a].sum().item())
         q = min(mass_a, 1.0 - mass_a)
@@ -237,13 +185,7 @@ class BalancedPartitionChannel(BitChannel):
             choose_a = int(bit) == 0
         else:
             choose_a = mass_a > 0.5
-        allowed = mask_a if choose_a else ~mask_a
-        if rejected:
-            allowed = allowed.clone()
-            allowed[list(rejected)] = False
-        return self.retokenization.select_payload_token(
-            self.language_model, sample_probs, allowed, published_text, published_ids
-        )
+        return self.language_model.sample_token(sample_probs, mask_a if choose_a else ~mask_a)
 
     def recover(self, text, *, burn_in_tokens, bit_count, options):
         return self.recover_batch([text], burn_in_tokens=burn_in_tokens, bit_count=bit_count, options=options)[0]

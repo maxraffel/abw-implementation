@@ -5,7 +5,6 @@ from attribute_based_watermarking.prc.balanced import BalancedPartitionChannel
 from attribute_based_watermarking.prc.ldpc import NativeLdpcPRC
 from attribute_based_watermarking.prc.retokenization import (
     ExactPrefixRetokenizationDefense,
-    NoStablePayloadTokenError,
     RetokenizationDefense,
     StabilizedPrefix,
 )
@@ -20,7 +19,6 @@ __all__ = [
     "NativeLdpcPRC",
     "RetokenizationDefense",
     "ExactPrefixRetokenizationDefense",
-    "NoStablePayloadTokenError",
     "StabilizedPrefix",
     "PRCWatermarkConfig",
 ]

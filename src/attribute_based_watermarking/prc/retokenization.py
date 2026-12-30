@@ -1,17 +1,13 @@
-"""Replaceable defenses against tokenizer decode/encode drift."""
+"""Publish exact token-length prefixes after decode/encode drift."""
 
 from __future__ import annotations
 
 from abc import abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from attribute_based_watermarking.configuration import Configurable
-from attribute_based_watermarking.models.base import TokenCodec, TokenLanguageModel
-
-if TYPE_CHECKING:
-    from torch import Tensor
+from attribute_based_watermarking.models.base import TokenCodec
 
 
 @dataclass(frozen=True)
@@ -22,26 +18,8 @@ class StabilizedPrefix:
     token_ids: tuple[int, ...]
 
 
-class NoStablePayloadTokenError(RuntimeError):
-    """The current sampling support has no tokenization-stable candidate."""
-
-
-def stable_payload_piece(
-    language_model: TokenCodec,
-    token_id: int,
-    published_text: str,
-    published_ids: tuple[int, ...],
-) -> str | None:
-    piece = language_model.decode([token_id])
-    if piece and tuple(
-        language_model.encode(published_text + piece, add_special_tokens=False)
-    ) == published_ids + (token_id,):
-        return piece
-    return None
-
-
 class RetokenizationDefense(Configurable):
-    """Prepare channel text so tokenizer drift does not shift every bit."""
+    """Prepare fixed-length published text."""
 
     @abstractmethod
     def stabilize_prefix(
@@ -52,39 +30,14 @@ class RetokenizationDefense(Configurable):
     ) -> StabilizedPrefix:
         """Publish a prefix that retokenizes to exactly the target length."""
 
-    @abstractmethod
-    def select_payload_token(
-        self,
-        language_model: TokenLanguageModel,
-        probabilities: Tensor,
-        allowed: Tensor,
-        published_text: str,
-        published_token_ids: Sequence[int],
-    ) -> tuple[int, str]:
-        """Select a permitted token that preserves the published token stream."""
 
 
 class ExactPrefixRetokenizationDefense(RetokenizationDefense):
-    """Exact-prefix stabilization plus token-stable payload sampling.
-
-    The burn-in must yield exactly ``target_token_count`` stable tokens.
-    Payload candidates must preserve the token sequence recovery will observe.
-    """
+    """Select a fixed-length published prefix without generating new text."""
 
     @property
     def configuration(self) -> dict[str, object]:
-        return {
-            "payload_candidate_attempts": self.payload_candidate_attempts,
-        }
-
-    def __init__(
-        self,
-        *,
-        payload_candidate_attempts: int = 256,
-    ) -> None:
-        if payload_candidate_attempts < 1:
-            raise ValueError("payload_candidate_attempts must be positive")
-        self.payload_candidate_attempts = int(payload_candidate_attempts)
+        return {"mode": "exact_prefix"}
 
     @staticmethod
     def _encode(language_model: TokenCodec, text: str) -> list[int]:
@@ -132,38 +85,3 @@ class ExactPrefixRetokenizationDefense(RetokenizationDefense):
         if decoded_prefix != prefix:
             raise ValueError("prefix round trip changed the published text")
         return StabilizedPrefix(prefix, tuple(token_ids))
-
-    def select_payload_token(
-        self,
-        language_model: TokenLanguageModel,
-        probabilities: Tensor,
-        allowed: Tensor,
-        published_text: str,
-        published_token_ids: Sequence[int],
-    ) -> tuple[int, str]:
-        import torch
-
-        candidates = torch.where(
-            allowed, probabilities, torch.zeros_like(probabilities)
-        )
-        if not (torch.isfinite(candidates) & (candidates >= 0)).all():
-            raise ValueError("invalid probability mass in the selected watermark partition")
-        expected_prefix = tuple(int(token_id) for token_id in published_token_ids)
-        checked = 0
-        while checked < self.payload_candidate_attempts:
-            total = candidates.sum()
-            if total == 0:
-                break
-            token_id = language_model.sample_token(candidates)
-            candidates[token_id] = 0
-            checked += 1
-
-            piece = stable_payload_piece(language_model, token_id, published_text, expected_prefix)
-            if piece is not None:
-                return token_id, piece
-
-        raise NoStablePayloadTokenError(
-            "no tokenizer-stable token was available in the selected watermark "
-            f"partition after checking {checked} candidates; increase top_k/top_p "
-            "or use a different retokenization defense"
-        )

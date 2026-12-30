@@ -13,7 +13,6 @@ from attribute_based_watermarking.configuration import (
 from attribute_based_watermarking.models import HuggingFaceLanguageModel
 from attribute_based_watermarking.prc import (
     BalancedPartitionChannel,
-    NoStablePayloadTokenError,
 )
 from attribute_based_watermarking.synthid import TransformersSynthIDBackend
 
@@ -180,11 +179,12 @@ class BalancedPartitionEquivalenceTests(unittest.TestCase):
             self.skipTest("optional torch dependency not installed")
         probs = torch.tensor([0.45, 0.35, 0.20])
         mask = torch.tensor([True, True, False])
-        defense = Mock()
-        defense.select_payload_token.side_effect = NoStablePayloadTokenError("empty support")
         model = Mock()
-        channel = BalancedPartitionChannel(model, retokenization=defense)
-        with self.assertRaisesRegex(NoStablePayloadTokenError, "empty support"):
-            channel._embed_token(0, probs, mask, "", [])
-        defense.select_payload_token.assert_called_once()
+        model.sample_token.return_value = 0
+        channel = BalancedPartitionChannel(model)
+        channel._rng = SimpleNamespace(random=lambda: 0.0)
+        self.assertEqual(channel._embed_token(0, probs, mask), 0)
+        model.sample_token.assert_called_once()
+        self.assertTrue(torch.equal(model.sample_token.call_args.args[0], probs))
+        self.assertTrue(torch.equal(model.sample_token.call_args.args[1], mask))
         model.next_token_probabilities.assert_not_called()
